@@ -14,6 +14,7 @@ const menu = read('pages/menu.html')
 
 // Keep the reference file playable. Replace just the room and selection hooks in the build.
 const voyage = read('index.html')
+  .replace(/<div id="nav".*?<\/div>/, () => read('pages/guide.html'))
   .replace('const def={', "const def={doorLead:{name:'Door control lead',kind:'wire',room:'Workshop',initial:'doorControl',gauge:18,length:0.8,color:'#efb454'},")
   .replace('loc:d.parent||d.room', 'loc:d.initial||d.parent||d.room')
   .replace("if(d.kind==='wire'){let host=d.parent", "if(d.kind==='wire'&&d.parent){let host=d.parent")
@@ -27,14 +28,14 @@ const voyage = read('index.html')
   .replace('function scene()', 'function serviceScene()')
   .replace('function context()', 'function actionPanel()')
   .replace(/^function record\(s,id,f\).*$/m, () => read('pages/record.js'))
-  .replace(/^function select\(id,x,y\).*$/m, () => read('pages/rooms.js') + read('pages/ship.js'));
+  .replace(/^function select\(id,x,y\).*$/m, () => read('pages/rooms.js') + read('pages/ship.js') + read('pages/guide.js'));
 if (!['function serviceScene()', 'function actionPanel()', 'function pixelRoom(', 's.facts.findLast'].every(hook => voyage.includes(hook))) {
   throw Error('The prototype hooks changed. Check the Pages interaction layer.');
 }
 if (!voyage.includes('</style></head>') || !voyage.includes('</body>')) throw Error('Unexpected voyage HTML');
 mkdirSync(resolve(out, 'assembly'), { recursive: true });
 writeFileSync(resolve(out, 'index.html'), voyage
-  .replace('</style></head>', () => read('pages/menu.css') + read('pages/rooms.css') + '</style></head>')
+  .replace('</style></head>', () => read('pages/menu.css') + read('pages/rooms.css') + read('pages/guide.css') + '</style></head>')
   .replace('</body>', () => menu + '</body>'));
 
 // Publish only runtime files. Use .js for hosts with limited module MIME mappings.

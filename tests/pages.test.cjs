@@ -37,7 +37,38 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await page.goto(home);
   const click = name => page.getByRole('button', { name }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const width = () => page.locator('.pixelRoom').evaluate(el => el.getBoundingClientRect().width);
+  const snapshot = () => page.evaluate(() => localStorage.getItem('meridian06'));
+  const untouched = await snapshot();
+  const mobileWidth = await width();
+  assert.ok(mobileWidth <= 390);
+  assert.equal(await page.innerText('#lessonTitle'), 'First watch');
+  await page.click('#nextLesson');
+  assert.equal(await page.innerText('#lessonTitle'), 'Getting around');
+  await page.selectOption('#topics', 'wire');
+  assert.match(await page.innerText('#lessonBody'), /return lead/);
+  await page.click('#hideGuide');
+  await page.reload();
+  assert.equal(await page.isVisible('#guide'), false);
+  await page.click('#guideToggle');
+  assert.equal(await page.inputValue('#topics'), 'auto');
+  assert.equal(await snapshot(), untouched);
+  for (const [w,h] of [[820,1180],[1440,900],[1920,1080]]) {
+    await page.setViewportSize({width:w,height:h});
+    assert.ok(await width() > (w===820 ? 760 : 1150));
+    await page.click('[data-obj=engine]');
+    assert.equal(await page.getAttribute('#roomZoom','aria-pressed'),'true');
+    assert.ok(await width() > w);
+    assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
+    await page.click('[data-action=dismiss]');
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.click('#roomZoom');
+  assert.ok(await width() > mobileWidth*1.75);
+  await page.click('#roomZoom');
   await page.locator('[data-obj=engine]').press('Enter');
+  assert.equal(await width(),mobileWidth);
+  assert.equal(await page.innerText('#lessonTitle'), 'Inspect equipment');
   assert.match(await page.innerText('.autoSheet'), /propulsion stopped/);
   assert.equal(await page.locator('[data-action=inspect]').count(), 0);
   const discoveries = () => page.evaluate(() => JSON.parse(localStorage.meridian06).facts);
@@ -49,7 +80,9 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await page.click('[data-obj=purifier]');
   assert.match(await page.innerText('.autoSheet'), /Closed service housing/);
   await page.click('[data-action=enter]');
+  assert.equal(await page.innerText('#lessonTitle'),'Open a cover');
   await page.click('[data-action=assistOpen]');
+  assert.equal(await page.innerText('#lessonTitle'),'Free a part');
   assert.match(await page.innerText('.autoSheet'), /Cover open/);
   await page.click('[data-action=assistClose]');
   assert.match(await page.innerText('.autoSheet'), /Closed service housing/);

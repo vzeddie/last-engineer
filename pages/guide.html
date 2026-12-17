@@ -1,0 +1,18 @@
+<div id="flightBar">
+  <div id="nav" class="row"></div>
+  <div class="row">
+    <button id="roomZoom" aria-pressed="false">Zoom in</button>
+    <button id="guideToggle" aria-expanded="true" aria-controls="guide">Tutorial</button>
+  </div>
+</div>
+<aside id="guide" aria-label="Flight tutorial">
+  <div id="lessonText" aria-live="polite">
+    <strong id="lessonTitle"></strong>
+    <span id="lessonBody"></span>
+  </div>
+  <div class="row">
+    <select id="topics" aria-label="Tutorial topic"></select>
+    <button id="nextLesson">Next</button>
+    <button id="hideGuide" aria-label="Hide tutorial">×</button>
+  </div>
+</aside>

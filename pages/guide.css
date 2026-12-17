@@ -1,0 +1,51 @@
+#flightBar,#guide {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px}
+#guide {background:#1d3541;border-left:3px solid #eeb86f;padding:10px 14px;line-height:1.45;border-radius:4px}
+#guide[hidden] {display:none}
+#lessonText {flex:1 1 28rem;max-width:92ch}
+#lessonTitle {color:#ffda99;margin-right:.65rem}
+#topics {max-width:13rem}
+#guideToggle[aria-expanded=true],#roomZoom[aria-pressed=true] {color:#ffda99;border-color:#d1a15f}
+#hideGuide {font-size:1.25rem;line-height:1;padding:7px 10px}
+.roomZoom .pixelRoom:not(.traveling) {transform:scale(1.84)}
+.pixelRoom[data-occupied=Engineering] {transform-origin:50% 0}
+.pixelRoom[data-occupied=Quarters] {transform-origin:50% 100%}
+.pixelRoom[data-occupied=Workshop] {transform-origin:0 55%}
+.pixelRoom[data-occupied=Galley] {transform-origin:100% 55%}
+@media(min-width:650px) {
+  main {max-width:1920px;padding:12px 1.6vw}
+  body {font-size:clamp(15px,1.12vw,19px)}
+  .pixelRoom {max-width:none}
+  .scene svg,.inspecting .scene svg {max-height: max(580px,72vh)}
+  .facts,.cue {font-size:1em}
+  .facts small {font-size:.82em}
+  h2 {font-size:1.12em}
+  .inspecting #context {max-height:none}
+  main:has(.pixelRoom) .scene {max-width:max(1180px,138vh);margin-inline:auto}
+}
+@media(min-width:850px) {
+  main.inspecting #workspace {grid-template-columns:minmax(0,1fr) clamp(330px,30vw,510px)}
+  main.inspecting #context {max-height:max(600px,76vh)}
+}
+@media(max-width:649px) {
+  #guide {padding:8px 10px;font-size:13px}
+  #flightBar {gap:5px}
+  #topics {max-width:48vw}
+}
+
+@media(min-width:850px) and (max-width:1050px) {
+  main.inspecting #workspace {grid-template-columns:minmax(0,1fr) 310px}
+}
+@media(min-width:1051px) {
+  .inspecting .facts small {font-size:.8em}
+  button.small {font-size:.9em}
+}
+/* Point out controls only. Keep the fault and possible donors for the player to discover. */
+#guide:not([hidden])[data-topic=start] ~ #workspace [data-obj=engine],
+#guide:not([hidden])[data-topic=look] ~ #workspace [data-action=enter],
+#guide:not([hidden])[data-topic=compare] ~ #workspace [data-action=pin],
+#guide:not([hidden])[data-topic=wire] ~ #workspace [data-action=lead],
+#guide:not([hidden])[data-topic=fit] ~ #workspace button[data-action=fit],
+#guide:not([hidden])[data-topic=finish] ~ #workspace [data-action=voyage] {
+  outline:2px dashed #efc177;
+  outline-offset:2px;
+}

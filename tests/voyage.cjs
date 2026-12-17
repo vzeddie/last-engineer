@@ -17,12 +17,14 @@ module.exports = async function playVoyage(page, hosted = false) {
   await actions('assistOpen');
   await object('pump');
   if (hosted) {
+    assert.equal(await page.innerText('#lessonTitle'), 'Compare parts');
     assert.match(await page.innerText('#context table'), /1800 RPM/);
     await actions('pin', 'enter', 'assistOpen');
   } else {
     await actions('inspect', 'pin', 'menu', 'enter', 'assistOpen');
   }
   await object('old');
+  if (hosted) assert.equal(await page.innerText('#lessonTitle'), 'Free a part');
   await actions('remove', 'back', 'back');
   await room('Quarters');
   await object('fan');
@@ -54,11 +56,15 @@ module.exports = async function playVoyage(page, hosted = false) {
   await actions('enter');
   await page.getByRole('button', { name: 'Fit motor' }).click();
   await actions('choose:air', 'bolt:air:0', 'bolt:air:1');
-  await actions('lead', 'choose:ep', 'port:plus', 'terminal:plus');
+  await actions('lead', 'choose:ep', 'port:plus');
+  if (hosted) assert.match(await page.innerText('#lessonBody'), /motor terminal/);
+  await actions('terminal:plus');
   await actions('lead', 'choose:en', 'port:minus', 'terminal:minus');
   await actions('assistClose', 'back', 'assistClose', 'back');
   await object('engine');
-  await actions('start', 'voyage', 'buy');
+  await actions('start');
+  if (hosted) assert.equal(await page.innerText('#lessonTitle'), 'Complete delivery');
+  await actions('voyage', 'buy');
   await page.reload();
   assert.match(await page.innerText('#clock'), /Docked · 160 cr/);
   page.once('dialog', dialog => dialog.accept());

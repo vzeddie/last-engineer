@@ -327,6 +327,7 @@ function select(id,x,y) {
 }
 
 function context() {
+  refreshGuide();
   const id=u.selected;
   if(u.mode==='door') return doorPanel();
   if(u.mode!=='menu' || !D[id] || (!D[id].slots && !D[id].room)) return actionPanel();

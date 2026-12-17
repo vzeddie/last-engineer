@@ -8,6 +8,12 @@ Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/
 
 Progress stays in the current browser and origin. The trial and voyage have independent saves. The JSON download is an export for keeping a copy. Import and cloud sync are unavailable. The downloaded HTML runs the voyage separately and does not carry over the online save.
 
+### Learning the controls
+
+The tutorial starts in **Follow play** and updates as you select equipment, open covers, use the workbench and connect leads. **Next** browses the lessons independently. Choose **Follow play** from the topic list to resume live help. Hide it with **×** and reopen it with **Tutorial**. Your browser remembers whether it is hidden. Reading costs no simulated time.
+
+Tablets and desktops automatically zoom into a selected appliance’s room. Phones keep the compact ship overview by default. **Zoom in** and **Whole ship** override automatic framing until reload. Travel always shows the route.
+
 ### Try the shortcut
 
 In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. The 18 AWG lead goes into the pouch and can be used in the pump. Return it to the pouch to reconnect the controls from either side. Existing voyage saves get one installed lead automatically.
