@@ -8,7 +8,7 @@ const contents=loc=>Object.keys(s.parts).filter(k=>s.parts[k].loc===loc);
 const bag=()=>contents('pouch');
 let s;
 try { s=JSON.parse(localStorage.getItem(saveKey)); } catch {}
-if(!s || s.version!==1) s=M.fresh();
+s=M.resume(s);
 function view() {
   return {focus:s.focus||null,selected:s.focus||null,mode:'menu',held:null,cue:''};
 }
@@ -31,14 +31,25 @@ function command(action) {
   }
 }
 function perform(a) {
+  const wasLive=M.powerState(s,a.host)==='live';
   if(!command(a)) return false;
+  const tripped=wasLive && M.powerState(s,a.host)==='tripped';
   u.held=null;
   if(a.id && M.accessible(s,a.id)) u.selected=a.id;
-  if(['open','close','isolate'].includes(a.type)) u.selected=u.focus;
-  if(a.type==='start' && s.lastFailure) sound('blocked');
+  if(['open','close','isolate','pulse'].includes(a.type)) u.selected=u.focus;
+  const testing=a.type==='start' || a.type==='pulse';
+  const arc=tripped && a.type!=='lift' && a.type!=='install' && a.group!=='cover';
+  if(tripped) sound(arc?'arc':'blocked');
+  else if(testing && s.lastFailure) sound('blocked');
+  else if(a.type==='test' || testing) sound('spin');
+  else sound(a.type==='lift'?'drop':'snap');
   if(a.type==='move' || (a.type==='start' && s.running)) u.focus=u.selected=null;
-  if(a.type!=='start' || !s.lastFailure) sound(a.type==='test'?'spin':a.type==='lift'?'drop':'snap');
   render();
+  if(tripped) {
+    $('cue').classList.add('blocked');
+    if(arc) $('plate')?.classList.add('arcing');
+  }
+  if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
   if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
   return true;
 }
@@ -56,27 +67,30 @@ function serviceScene() {
   const c=s.covers[host];
   u.fixture=null;
   if(host==='bench') return workbench();
-  const isolated=s.isolated[host==='pump'?'engine':host];
+  const power=M.powerState(s,host);
   const tools=$('tools');
-  if(host!=='pump') {
-    tools.innerHTML=B(isolated?'Isolated · Reconnect':'Isolate power','isolate',
-      'class="breaker '+(isolated?'safe':'live')+'"');
-  }
+  const tripped=power==='tripped';
+  const switchText=tripped?'Tripped · Reset 6 min':power==='live'?'Live · Isolate':'Isolated · Reconnect';
+  tools.innerHTML=B(switchText,tripped?'resetBreaker':'isolate',
+    'class="breaker '+power+'" data-power="'+power+'"'+(host==='engine' && s.running?' disabled':''));
+  if(host==='pump' && c.open) tools.innerHTML+=B('Test pulse','pulse',
+    'class="pulse" title="Protected test under pump load"'+(tripped?' disabled':''));
   const drivers=s.tools.filter(id=>M.drivers[id]);
   for(const id of drivers) {
     tools.innerHTML+=B(M.drivers[id].name,'driver:'+id,
       'class="driver" aria-pressed="'+(s.driver===id)+'"');
   }
   if(c.open) tools.innerHTML+=B('Seat cover','close');
-  if(host==='engine' && !c.open && !isolated) tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
+  if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
   const body=!c.open?hatch(host):host==='engine'?engineInterior():drive(host);
   $('scene').innerHTML='<div id="plate" class="plate '+host+'">'+body+'</div>';
   if(!u.cue) {
-    if(!isolated) say('Power connected · Isolate before servicing.');
+    if(tripped) say(s.trips[M.sourceOf(host)]+' Breaker tripped.');
+    else if(power==='live') say('Live bus · Exposed contacts can arc.');
     else if(!c.open) say('Select the screwdriver and hold a screw to turn it.');
     else if(host==='engine') say('Inspect a module to see its condition.');
-    else say('Pull a plug or tap it to disconnect. Drag a loose part to the tray.');
+    else say('Pull a plug or tap it to disconnect. Drag a loose part to the tray or pouch.');
   }
 }
 function partButton(id) {
@@ -170,6 +184,7 @@ function render() {
   } else $('milestone').replaceChildren();
   scene();
   storage();
+  if(s.covers[host]?.open && s.coupling[host]) M.observe(s,s.coupling[host]);
   if(u.selected && M.accessible(s,u.selected)) M.observe(s,u.selected);
   context();
   refreshGuide();
@@ -204,7 +219,7 @@ function run(action) {
     case 'test': return perform({type,id:u.fixture,voltage:Number(value)});
     case 'assess': return perform({type,id:u.fixture});
     case 'move': return perform({type,id:host});
-    case 'isolate': case 'close': case 'start': case 'rest': case 'voyage': case 'buy':
+    case 'pulse': case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage': case 'buy':
       return perform({type,host});
   }
   render();

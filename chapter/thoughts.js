@@ -4,23 +4,24 @@ function reconsider(message) {
   if(/shafts/.test(message)) return 'I can hear the motor turning, but the pump’s still. I’ll check both shaft diameters. Maybe I left something on a tray.';
   if(/circuit is open/.test(message)) return 'No current. I’ll trace a path from the positive supply through the motor and back to negative. Where’s the gap?';
   if(/current limit/.test(message)) return 'The protection tripped. I’ll compare the current rating with the supply limit and check how thick those leads are.';
-  if(/slowly|torque/.test(message)) return 'Spins fine on the bench, struggles under load. What voltage was that speed rated at? I’ll check the plate against the supply.';
+  if(/torque/.test(message)) return 'It turns, then bogs down as soon as the pump pushes fuel. The adapter only joins the shafts. It can’t give me more torque.';
+  if(/slowly/.test(message)) return 'I can hear every stroke. Too slow. What voltage was that speed rated at?';
   if(/shifts/.test(message)) return 'That rattle! I must have missed a mounting screw.';
   if(/empty/.test(message)) return 'Right. A bare shaft is going to have trouble turning itself.';
   return 'I get a click, then silence. I’ll isolate power and have a closer look at what’s supposed to turn.';
 }
 
-lessons.open[1]='I’ll isolate the power first. My one trusty Phillips ought to fit. I’ll keep pressure on each screw until it clicks, then lift the panel.';
-lessons.detach[1]='I’ll pull the two plugs right out of the motor. Then I can loosen the mounting screws and lift the motor onto the tray.';
+lessons.open[1]='The cover comes off either way. I’d rather isolate that bus before my screwdriver gets anywhere near the contacts.';
+lessons.detach[1]='On Meridian I take the negative lead off first and put it back last. Much less exciting that way. The pouch can take the whole motor, somehow.';
 lessons.bench[1]='A part from my pouch goes on the fixture. The catalog gives me ratings. The supply tells me what it actually does with nothing on the shaft.';
-lessons.wire[1]='One lead from supply + to motor +, then a return lead from − to −. I can pull a plug over to a socket, or tap the loose plug and then the socket.';
+lessons.wire[1]='Positive first going back on, negative last. I’ll follow the wires from the supply. Someone before me had a very personal idea of what red meant.';
 lessons.fit[1]='I’ll bring the motor over from my pouch to the empty mount. Two screws hold it there, but it still has to engage the shaft.';
 lessons.close[1]='I’ll seat the inner cover and tighten its screws, then do the same on the outside. After that I can reconnect power and try the starter.';
 
 function liveLesson() {
   const host=u.focus;
   if(u.mode==='door') return 'doors';
-  if(s.docked || s.running) return 'finish';
+  if(s.docked || (s.running && !host)) return 'finish';
   if(!host) return s.room==='Engineering'?'start':'travel';
   if(host==='bench') return 'bench';
   const c=s.covers[host];
@@ -43,7 +44,8 @@ function explain(key) {
     'There goes my shortcut. I’ll have to go through Engineering and the Galley to get to bed.' : lessons.doors[1];
   if(s.docked) return s.tools.includes('voltmeter')?'Cargo delivered, new voltmeter in my kit. Next time I won’t have to guess quite so much.':
     'Paid in full. I’ve been eyeing that voltmeter for weeks. Finally, I can afford it.';
-  if(s.running) return lessons.finish[1];
+  if(s.running && h==='engine') return 'If I back out a screw while she’s running, the panel interlock will kill propulsion. Best stop her first.';
+  if(s.running && !h) return lessons.finish[1];
   if(!h) {
     if(id==='bed') return 'Half an hour with my eyes shut. I could spare that, couldn’t I?';
     if(s.room==='Workshop') return 'There’s the workbench. I can check a loose part against the catalog here, or give a motor a spin.';
@@ -51,8 +53,16 @@ function explain(key) {
     if(s.room==='Galley' || s.room==='Quarters') return 'What’s turning in here? I’ll have a look before I decide what I can do without.';
     return lessons[key][1];
   }
-  if(u.held?.end) return 'That plug’s free. I’ll tap its socket or drag it over. If I pull both ends off, the whole wire goes on the tray.';
+  const power=M.powerState(s,h);
+  if(power==='tripped') return s.trips[M.sourceOf(h)]+' Well, that got my attention. I can keep working while it’s dead. Six minutes to cool and reset the breaker.';
+  if(u.held?.end) return 'I can trace this one back to the bus. If I want the whole lead, I’ll grab it by this end and put it in my pouch.';
   if(h==='bench') {
+    if(s.parts[id]?.loc==='bench tray' && s.identified[id] && s.pin==='pump') {
+      const target=M.availableFacts(s,s.pin).find(f=>f.key==='Required torque');
+      const rating=M.availableFacts(s,id).find(f=>f.key==='Rated torque');
+      if(rating && target && D[id].torque<D.pump.torque) return 'Only '+rating.value+'. The pump wants at least '+D.pump.torque+' N·m. All those revs won’t help once the line fills with fuel.';
+      if(rating && target && D[id].v!==D.pump.voltage) return 'Those ratings are at '+D[id].v+' volts. What happens if I give it the pump’s '+D.pump.voltage+' instead? I can try that here.';
+    }
     if(u.held && s.parts[id].loc==='pouch') return 'I’ll set this on the fixture. The bench has a gauge for dimensions I can’t judge by eye.';
     if(id && D[id].kind!=='motor' && s.parts[id].loc==='bench tray') return 'The gauge can tell me the dimensions. I’ll make a note of those before I put it away.';
     if(id && s.parts[id]?.loc==='bench tray') return s.identified[id]?
@@ -60,19 +70,25 @@ function explain(key) {
       'I can trace a circuit, but I can’t tell the rating just by looking. I’ll check the catalog first.';
     return lessons.bench[1];
   }
+  if(u.held?.id==='collar' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
   if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return 'I’ll try the collar over the shaft sticking out on the right.';
+  if(u.held && s.parts[u.held.id].loc===h && D[id].kind==='coupler') return 'Two different bores. Four millimetres on one end and five on the other. That little brass adapter might be worth more to me than the motor.';
   if(u.held && s.parts[u.held.id].loc===M.trays(h)) return 'I’ll tap the pouch to pack this, or leave it right here. I can come back for it later.';
   if(u.held && s.parts[u.held.id].loc==='pouch') return 'I can drop this on the tray or tap the spot it belongs in.';
   if(s.lastFailure && h==='engine' && !c.open && !s.isolated.engine) return reconsider(s.lastFailure);
-  if(s.lastFailure && h==='pump' && c.open && !u.held && M.motorAt(s,h) && s.drive.pump!=='old') return reconsider(s.lastFailure);
-  if(!s.isolated[h==='pump'?'engine':h]) {
-    if(h!=='engine' && !M.donorOffline(s,h) && c.seated) return 'Power’s back on. Good to have that working again.';
+  if(s.lastFailure && h==='pump' && c.open && !u.held && M.motorAt(s,h)) {
+    if(s.drive.pump!=='old') return reconsider(s.lastFailure);
+    if(s.lastFailure===u.cue) return 'A click. No movement, even with the test supply. And that smell from the windings…';
+  }
+  if(power==='live' && !c.open && c.screws.every(Boolean)) {
     if(h==='engine' && key==='close') return 'All right, Meridian. I’ll try the starter. Even a click tells me something.';
-    return 'First things first. I’ll isolate the power before I put a screwdriver anywhere near this thing.';
+    if(h!=='engine' && !M.donorOffline(s,h) && c.seated) return 'Power’s back on. Good to have that working again.';
+    if(!s.driver) return 'The bus light’s still on. I could take the cover off with my Phillips, but I’d rather isolate power before I get near those contacts.';
   }
   if(!c.open) {
     if(s.lastFailure && h==='engine' && c.screws.some(Boolean)) return 'I’ll back these screws out again and follow that clue.';
     const securing=c.seated && !(s.lastFailure && ['pump','engine'].includes(h));
+    if(securing && c.screws.every(Boolean) && power==='live' && h!=='pump') return 'That’s tight. The bus is still live.';
     if(securing && c.screws.every(Boolean)) return h==='pump'?
       'Inner cover secure. I’ll go back to the main engine and seat the outer panel.' :
       'The panel’s tight. I can reconnect power now.';
@@ -87,11 +103,23 @@ function explain(key) {
     'The circulation cover’s in place. I can go back in if I’ve missed something.';
   if(h==='engine' && id==='pump') return 'Warm housing. Burnt smell. I’ll pin that service plate for comparison, then take a closer look inside the circulation assembly.';
   if(key==='clues' || key==='compare') return lessons[key][1];
-  if(h==='pump' && (key==='close' || key==='wire') && !s.coupling[h]) {
+  if(power==='live' && M.complete(s,h) && key==='detach') return 'Still live. The last time I pulled positive first on this ship, I welded a spanner to the casing. Negative off first. Or I could just isolate it.';
+  if(power==='live' && M.complete(s,h) && key==='fit') return 'The circuit’s live and my driver would be right beside the positive contact. Best isolate before I touch that mount.';
+  if(h==='purifier' && s.coupling[h] && key==='detach' && id===h) return 'That little brass sleeve has two sizes stamped on it. A 4 mm motor turning a 5 mm shaft. I might want the adapter even if I leave the motor here.';
+  if(key==='wire' && power==='live') {
+    const connected=Object.values(s.edges).filter(e=>e.host===h && e.to);
+    if(connected.some(e=>e.from==='minus')) return 'The return’s on already. Finishing with the positive could arc. I’ll isolate the bus or pull the return back out.';
+    if(connected.some(e=>e.from==='plus')) return 'Positive seated. Return goes on last.';
+  }
+  if(key==='close' && h==='pump') {
+    if(u.cue.startsWith('Flow steady')) return 'There it is. Fuel moving through the line. I’ll button up both covers before I try the starter.';
+    return 'I could close this up now. Or give it a test pulse under load while I can still see the shaft.';
+  }
+  if(h==='pump' && key==='wire' && !s.coupling[h]) {
     const measured=M.availableFacts(s,s.drive.pump).find(f=>f.key==='Shaft diameter');
     if(measured && measured.value!==D.pump.shaft+' mm') return 'The motor shaft is '+measured.value+', the pump takes '+D.pump.shaft+' mm. I’ll need something that can grip both. What was on that motor when I found it?';
   }
-  if(key==='close') return h==='engine'?'The inner cover’s on. Time to seat this outer panel and tighten the screws.':lessons.close[1];
+  if(key==='close') return 'The inner cover’s on. Time to seat this outer panel and tighten the screws.';
   if(key==='salvage') {
     if(h==='pump' && contents(M.trays(h)).some(k=>D[k].kind==='motor' && k!=='old')) return 'I can try one of these motors in the empty mount. I’ll check the shaft and terminals too.';
     if(h!=='pump') return 'I’d better put anything I want to take along in my pouch. The tray stays here. I can test salvaged parts in the Workshop.';
@@ -99,10 +127,12 @@ function explain(key) {
   }
   if(key==='detach') {
     const motor=M.motorAt(s,h);
-    if(Object.values(s.edges).some(e=>e.to===motor)) return 'The motor plugs are on the right ends of the leads. I’ll tug each plug away, or tap to pop it free. The supply ends can stay put.';
+    const attached=Object.values(s.edges).filter(e=>e.to===motor);
+    if(attached.length===1) return 'One plug left on the motor. I’ll leave the far end where it is.';
+    if(attached.length) return 'The motor plugs are on the right. Negative off first, then positive. I’ll tug them free or tap them out. The other ends can stay put.';
     if(s.parts[motor].bolts) return 'Leads clear. I’ll hold the driver on the mounting screws above and below the motor.';
-    if(s.coupling[h]) return 'It’s still coupled to the shaft. I’ll slide the brass collar onto the tray first.';
-    return 'That should lift right out. I’ll drag it to the tray, or tap the motor and then the tray.';
+    if(s.coupling[h]) return 'It’s still coupled to the shaft. I’ll slide the brass adapter off first.';
+    return 'That should lift right out. Into the pouch if it’s coming with me, onto the tray if it’s staying here.';
   }
   return lessons[key][1];
 }

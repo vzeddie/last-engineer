@@ -27,8 +27,10 @@ export function chapter(read,classic,menu) {
     .replace('<h3>On board</h3>','<h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>')
     .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
     .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
-    <p>Choose a machine. Isolate its power, select the Phillips and hold each screw until it clicks. Lift the cover. Hold again to tighten after seating the cover.</p>
-    <p>Pull a plug away or tap it. Drag loose plugs to sockets. Move parts onto the local tray before packing them. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
+    <p>Choose a machine. Isolating power prevents arcs. Select the Phillips and hold each screw until it clicks. Lift the cover. Hold again to tighten after seating the cover.</p>
+    <p>Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
+    <p>Meridian’s live drives can trip their breaker if you disturb a mount with the circuit connected, remove positive first or reconnect positive last. Follow the actual supply leads. A reset costs six flight minutes and leaves the drive isolated. These rules model the fictional ship only.</p>
+    <p>Test pulse checks the exposed pump under load before you close the covers. It uses a separate protected supply.</p>
     <p>In the workshop put a part on the fixture to identify and test it. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
   return head.replace('v0.6','Hands-on')+read('chapter/chapter.css')+'</style></head><body>'+

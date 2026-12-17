@@ -7,7 +7,7 @@ A cozy, hopeful hard-SF point-and-click engineering adventure. Real engineering 
 - Isometric/dimetric 2.5D pixel-art dollhouse, using flat 2D layered placeholders until art is ready.
 - Customizable little avatar, click-directed automatic walking and interactions; no WASD, no manual traversal grind. Animate carrying, pushing, opening, tinkering and reactions. Preserve the approachable speed and scale of the discovery prototype.
 - Hover outlines and recognizable names; tap/click context menus: inspect, operate, move, open, disassemble in place. One focused overlay at a time. No permanent inventory grids or dense dashboards.
-- Dedicated appliance close-up: exterior first, service covers expose physically installed parts and connections; removed parts stay on a local tray beside the machine until deliberately packed. The pouch can carry several motors. Its eventual capacity is open. Never show exploded internals before access.
+- Dedicated appliance close-up: exterior first, service covers expose physically installed parts and connections; removed parts go straight into the pouch when explicitly packed. Otherwise they stay on a local tray beside the machine. The pouch can carry several motors. Its eventual capacity is open. Never show exploded internals before access.
 - Assisted mode skips repeated manipulation and transport setup but shares physical constraints, costs and effects with manual mode.
 - Short sessions, deliberate simulated time, pause/save any time, no real-world countdown or daily obligation.
 
@@ -17,6 +17,12 @@ Open machinery, observe its behavior, locate the cause, assess components, compa
 ## Information and notebook
 Inspector defaults to Condition until player changes preference; persistent All view or applicable tabs. Structural blue, electrical burnt orange, mechanical purple, fluid teal, containment/seals green; warnings amber/red and explicit text. Color labels/values sparingly. Pin any discovered component or requirement sheet from inspector, pouch or journal. Compare two sheets by normalized field and unit side by side; preserve pin across rooms; unknown is not zero. Different ratings aren't automatically incompatible. Do not reveal undiscovered facts or recommend the winning part.
 Journal auto-records facts with provenance, time/test conditions, unique instance, original room/appliance/assembly and current location; searchable and groupable by room, appliance, part type. Deduplicate identical evidence but retain historical changes. Separate player-authored scratchbook: editable named tabs, reorder, optional fact links, persistent local state, no automated grading or editing. Hidden until opened.
+
+## Risk and feedback
+
+Opening a panel is a physical action. The engineer can work with the fictional bus live and accept the risk. Indicate power at the machine and trace the positive supply along the actual wiring. Allow mistakes to change the assembly, show the immediate consequence and make recovery possible. An isolated circuit is forgiving about lead order. This is a game abstraction specific to Meridian.
+
+A shaft adapter changes mechanical fit. A motor that turns freely can still stall under load. Give the player a chance to discover the difference before replacing the covers.
 
 ## Living ship
 Every functional object has utility and salvage value. Fan affects thermal comfort, purifier replenishes clean water, fridge slows spoilage, lights support visibility, door controls determine accessibility. Closed disabled doors require alternate routes; an open door may remain open if designed that way. Simulate human needs gently over hours: hydration, food, rest, comfort, morale; fatigue/precision/task time can respond. No oppressive recursive failure cascade; predictable effects, redundancy, reversible repairs. Visible improvised repairs tell a story. No arbitrary scripted penalties if a machine's function is restored by other means.

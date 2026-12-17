@@ -27,8 +27,16 @@ v0.6 handcrafted catalog conflates definitions/instances; scalar mount counts ra
 
 ## Hands-on chapter on Pages
 
-`pages/build.mjs` keeps the previous hosted game at `classic.html`. The root page reuses its inline catalog, solver, room graph, pixel deck and tutorial controls. `chapter/build.mjs` assembles the standalone HTML. This build still depends on recognizable boundaries in the reference scripts. Run the generated-page browser tests after changing those boundaries.
+`pages/build.mjs` keeps the previous hosted game at `classic.html`. The root page reuses its inline solver, room graph, pixel deck and tutorial controls. It adjusts the page-local motor catalog before creating or resuming a save. `chapter/build.mjs` assembles the standalone HTML. This build still depends on recognizable boundaries in the reference scripts. Run the generated-page browser tests after changing those boundaries.
 
 - `chapter/model.js` adds atomic actions to the reference model. Each action runs on a copy. A rejected action leaves the previous state and time intact. Locations identify the single owner of each physical part. The two mounting screws are tracked individually and mirrored into the count used by the reference solver.
 - `chapter/input.js` owns pointer capture, keyboard holds, drag previews, cancellation and generated Web Audio. Only completed gestures submit actions. `chapter/surface.js` shares one coordinate system for artwork, sockets and paths. `chapter/controller.js` renders the current view and handles persistence. `chapter/thoughts.js` derives dialogue without executing commands.
 - `meridian.hands.v1` keeps the new voyage separate from `meridian06`. Tool selection, trays and notes persist. In-progress gestures are transient. Specialist drivers have capability definitions, but the first voyage uses Phillips hardware throughout. New hardware needs a matching visible head design and a reachable source for its tool. Specialist rewards, richer donor simulation and multi-voyage progression remain future work.
+
+### Live servicing
+
+The hands-on model uses one breaker per supply. An edge is complete when its two ends join a supply and motor. Opening the positive leg of a complete live circuit, closing it last, or turning a mount screw with the circuit live trips the breaker. The attempted change still commits. Invalid actions leave state untouched. Moving a shaft adapter with the drive connected and live trips its guard. With propulsion running, backing out a cover screw trips the panel interlock. A six-minute cooldown and reset leaves the drive isolated. No real arc energy, injury, tool damage or thermal model is simulated.
+
+The protected pulse runs the same solver with the cover checks satisfied on a temporary state. It records the last reading on the pump sheet. It consumes one game minute and cannot start propulsion. The motor ratings and fault costs are playtest assumptions.
+
+The storage key stays unchanged. Payload version 2 upgrades version 1 saves in place, preserves notes and part locations, updates discovered motor specifications and drops obsolete fridge speed tests. Existing running or delivered voyages retain their progress. Future starts use the current ratings.

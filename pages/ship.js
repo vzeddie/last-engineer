@@ -43,6 +43,7 @@ function doorPanel() {
   if(working) {
     option(s.doorOpen?'Close door':'Latch open','cycle');
     option('Salvage control lead','salvage');
+    if(M.powerState) option('Salvage into pouch','salvagePack');
   } else if(onTray || s.parts.doorLead.loc==='pouch') {
     if(onTray) option('Pack lead in pouch','pack');
     option('Reconnect lead','restore');

@@ -36,7 +36,13 @@ function partArt(id) {
   const body=d.kind==='wire'?
     `<path d="M12 64C15 6 118 8 115 48S42 94 38 44 133 10 152 49" fill="none" stroke="${d.color}" stroke-width="9"/><path d="M12 58v17m140-32v17" stroke="#f5cd80" stroke-width="12"/>`:
     d.kind==='coupler'?
-    `<path d="M9 38H158V64H9Z" fill="#a1b6bb"/><rect x="48" y="19" width="70" height="62" rx="6" fill="#b77a35"/><path d="M55 30h58M56 39h58" stroke="#ffd98c" stroke-width="6"/><rect x="80" y="18" width="7" height="64" fill="#533e32"/>`:
+    `<path d="M4 21H78V10H153Q166 50 153 90H78V79H4Z" fill="#c17c35" stroke="#34261e" stroke-width="5"/>
+    <path d="M7 31H76M84 21H151" stroke="#fff4c2" stroke-width="9"/>
+    <path d="M7 68H76M84 78H151" stroke="#7a441f" stroke-width="10"/>
+    <path d="M77 11V89M19 22V78M139 11V89" stroke="#754527" stroke-width="6"/>
+    <ellipse cx="9" cy="50" rx="8" ry="24" fill="#ffcf81"/><ellipse cx="9" cy="50" rx="5" ry="12" fill="#162837"/>
+    <ellipse cx="154" cy="50" rx="13" ry="38" fill="#ffcf81"/><ellipse cx="154" cy="50" rx="9" ry="20" fill="#162837"/>
+    <g font-family="monospace" font-size="32" font-weight="bold" fill="#362214"><text x="39" y="61">4</text><text x="99" y="61">5</text></g>`:
     `<rect x="119" y="42" width="49" height="16" fill="#7b9097"/><rect x="119" y="44" width="49" height="5" fill="#e0e6d7"/>
     <rect x="8" y="9" width="128" height="82" rx="16" fill="#101c29"/>
     <rect x="12" y="12" width="120" height="73" rx="12" fill="${d.color}"/>
@@ -87,13 +93,16 @@ function cable(id,e,slot) {
     <path d="${path}" stroke="#0d141e" stroke-width="22"/>
     <path d="${path}" stroke="${color}" stroke-width="14"/>
     <path d="${path}" stroke="#fff" opacity=".24" stroke-width="3" transform="translate(0 -3)"/></g>`);
-  const grip=(end,point,port)=>`<button class="anchor plug ${port?'seated':'loose'}"
+  const hot=e.from==='plus' && M.powerState(s,e.host)==='live';
+  const grip=(end,point,port)=>`<button class="anchor plug ${port?'seated':'loose'}${hot?' hot':''}"
     style="${at(...point,74,74)};--coat:${color}" data-piece="${id}" data-end="${end}" data-point="${point}"
-    aria-label="${name(id)} · ${end==='from'?'supply':'motor'} ${port?symbol(port):'loose'}"><i></i></button>`;
+    aria-label="${name(id)} · ${end==='from'?'supply':'motor'} ${port?symbol(port):'loose'}${hot?' · live positive':''}"><i></i></button>`;
   return [wire,grip('from',from,e.from)+grip('to',to,e.terminal)];
 }
 function drive(host) {
   const motor=M.motorAt(s,host), collar=s.coupling[host];
+  const power=M.powerState(s,host);
+  const busColor={live:'#ffbb62',isolated:'#91d7c9',tripped:'#ff8362'}[power];
   const wires=Object.entries(s.edges).filter(([,e])=>e.host===host);
   const links=wires.map(([wire,e],i)=>cable(wire,e,i));
   let html=machinery(host,true)+plate(`
@@ -103,13 +112,16 @@ function drive(host) {
     <rect x="583" y="174" width="114" height="32" fill="#637f89"/><rect x="583" y="178" width="114" height="8" fill="#b7cad0"/>
     <path d="M649 136V244" stroke="#986241" stroke-width="31"/><path d="M641 136V244" stroke="#d69451" stroke-width="7"/>
     <g fill="#e9dbc3" font-size="17" text-anchor="middle" font-weight="bold"><text x="94" y="194">DC</text><text x="94" y="213">BUS</text>
-    <text x="452" y="319"> </text></g>`);
+    </g><g fill="${busColor}">
+    <circle cx="48" cy="341" r="7"/><text x="63" y="348" font-size="23" font-family="monospace" font-weight="bold">${power.toUpperCase()}</text></g>
+    <path class="rotor" d="M634 157H662M634 186H662M634 215H662" stroke="#ffd59f" stroke-width="5"/>`);
   html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${at(487,190,257,172)}">${partArt(motor)}</button>`:
     `<button class="anchor vacant" data-drop="mount" style="${at(465,190,211,174)}">Empty mount</button>`;
   if(motor) {
     html+=s.mounts[host].map((tight,i)=>screw('mount',i,466,i?311:69,tight)).join('');
-    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="Shaft collar" style="${at(600,190,110,87)}">${partArt(collar)}</button>`:
-      '<button class="anchor shaft" data-drop="shaft" aria-label="Fit collar" style="'+at(611,190,70,96)+'"></button>';
+    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="${name(collar)}" style="${at(607,190,120,94)}">${partArt(collar)}
+      <span class="stamp">ADAPTER<br>${D[collar].bores.join(' ↔ ')} mm</span></button>`:
+      '<button class="anchor shaft" data-drop="shaft" aria-label="Fit shaft adapter" style="'+at(611,190,92,96)+'"></button>';
   }
   for(const end of motor?['from','to']:['from']) for(const port of signs) {
     const [x,y]=socket(end,port);

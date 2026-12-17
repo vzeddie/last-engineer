@@ -24,11 +24,11 @@ function sound(kind) {
       source.start();
       return;
     }
-    const tones={blocked:[104,78],drop:[220,126],spin:[145,520]};
+    const tones={arc:[1850,63],blocked:[104,78],drop:[220,126],spin:[145,520]};
     const [a,b]=tones[kind];
     const osc=audio.createOscillator(), gain=audio.createGain();
-    osc.type='sine';
-    const length=kind==='spin'?.48:.085;
+    osc.type=kind==='arc'?'sawtooth':'sine';
+    const length=kind==='spin'?.48:kind==='arc'?.22:.085;
     osc.frequency.setValueAtTime(a,start);
     osc.frequency.exponentialRampToValueAtTime(b,start+length);
     gain.gain.setValueAtTime(.075,start);
@@ -58,12 +58,13 @@ function markTargets(id,end) {
   const options=[];
   if(!end) {
     if(s.parts[id].loc==='pouch' || here) options.push('tray');
-    else options.push('pouch');
+    if(s.parts[id].loc!=='pouch') options.push('pouch');
     if(u.focus==='bench' && u.fixture!==id) options.push('fixture');
     if(!here && D[id].kind==='motor') options.push('mount');
     if(!here && D[id].kind==='coupler') options.push('shaft');
   }
   if(D[id].kind==='wire') {
+    if(end && (!s.edges[id].from || !s.edges[id].to)) options.push('tray','pouch');
     for(const side of end?[end]:['from','to']) for(const port of signs) {
       const key=side==='from'?'from':'terminal';
       if(!Object.values(s.edges).some(e=>e.host===u.focus && e[key]===port)) options.push(side+':'+port);
@@ -93,6 +94,10 @@ function drop(piece,end,dest,dragged) {
       if(end && side!==end) return feedback('That plug belongs on the other side of the circuit.',true);
       return perform({type:'end',host,id:piece,end:side,port});
     }
+    if(end && (dest==='pouch'||dest==='tray') && (!s.edges[piece].from || !s.edges[piece].to)) {
+      const last=s.edges[piece].from?'from':'to';
+      return perform({type:'end',host,id:piece,end:last,port:null,dest});
+    }
     if(s.edges[piece]?.[end]) return perform({type:'end',host,id:piece,end,port:null});
     return pick(piece,end);
   }
@@ -101,8 +106,7 @@ function drop(piece,end,dest,dragged) {
     return perform({type:'install',host,id:piece});
   }
   if(loc===host) {
-    if(dest==='pouch') return feedback('I’ll set it on the local tray first. Then I can pack it.',true);
-    if(dragged || dest==='tray') return perform({type:'lift',host,id:piece});
+    if(dragged || dest==='tray' || dest==='pouch') return perform({type:'lift',host,id:piece,dest});
   }
   if(dest==='pouch'||dest==='tray') {
     const to=dest==='tray'?M.trays(host):dest;
@@ -123,8 +127,8 @@ function pick(id,end) {
   M.observe(s,id);
   render();
   if(!u.held) return;
-  const hint=end?'Tap an empty terminal to seat this plug.':
-    s.parts[id].loc===u.focus?'Tap the local tray to lift this part out.':
+  const hint=end?'Tap a socket, or the pouch to pull the remaining plug and pack the lead.':
+    s.parts[id].loc===u.focus?'Tap the pouch to pack it or the tray to leave it here.':
     'Tap a destination or drag this part there.';
   feedback(hint);
 }
@@ -145,7 +149,7 @@ function release() {
 function turn(el) {
   const [group,i]=el.dataset.turn.split(':');
   const action={type:'turn',host:u.focus,index:Number(i),driver:s.driver,group};
-  if(!M.drivers[s.driver]?.fits.includes(M.hardware[u.focus][group][i]) || !s.isolated[u.focus==='pump'?'engine':u.focus]) {
+  if(!M.drivers[s.driver]?.fits.includes(M.hardware[u.focus][group][i])) {
     release();
     perform(action);
     return;

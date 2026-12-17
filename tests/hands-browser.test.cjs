@@ -49,7 +49,6 @@ const plug=id=>'[data-piece='+id+'][data-end=to]';
 test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, workshop and reassembly',async t=>{
   const {p,click,act,state,screws,drag}=await open(t);
   await click('[data-obj=engine]');
-  await act('isolate');
   await click(turn);
   assert.match(await p.innerText('#cue'),/screwdriver/);
   await act('driver:ph2');
@@ -63,6 +62,11 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await drag('.installed',tray);
   assert.match(await p.innerText('#cue'),/tugging/);
   await drag(plug('ep'),tray);
+  assert.match(await p.innerText('#cue'),/Arc/);
+  await p.reload();
+  assert.ok(await p.isVisible('[data-power=tripped]'));
+  await act('resetBreaker');
+  assert.ok(await p.isVisible('[data-power=isolated]'));
   await click(plug('en'));
   assert.equal((await state()).edges.ep.to,null);
   await screws('mount',2);
@@ -80,9 +84,7 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await click(plug('ap'));
   await click(plug('an'));
   await screws('mount',2);
-  await click('.installed');
-  await click(tray+' button');
-  await drag('[data-piece=air]',pouch);
+  await drag('.installed',pouch);
   assert.equal((await state()).parts.air.loc,'pouch');
   await act('back');
   await click('[data-room=Workshop]');
@@ -172,22 +174,28 @@ test('touch voyage with a collar, early release, sound settings and keyboard tig
   await act('isolate');
   await screws('cover',2);
   await click('.hatch');
-  await click(plug('wp'));
-  await click(plug('wn'));
+  assert.match(await p.innerText('.stamp'),/4 ↔ 5 mm/);
+  await click('[data-piece=collar]');
+  await click(pouch+' button');
+  assert.equal((await state()).parts.collar.loc,'pouch');
+  assert.equal((await state()).parts.water.loc,'purifier');
+  await act('back');
+  await click('[data-obj=fridge]');
+  await screws('cover',4);
+  await click('.hatch');
+  await click(plug('cn'));
+  await click(plug('cp'));
   await screws('mount',2);
-  for(const part of ['collar','water']) {
-    await click('[data-piece='+part+']');
-    await click(tray+' button');
-    await click('[data-piece='+part+']');
-    await click(pouch+' button');
-    assert.equal((await state()).parts[part].loc,'pouch');
-  }
+  await click('.installed');
+  await click(pouch+' button');
+  assert.equal((await state()).parts.cold.loc,'pouch');
+  assert.ok(await p.isVisible('[data-power=live]'));
   await act('back');
   await click('[data-room=Engineering]');
   await click('[data-obj=engine]');
   await click('[data-module=pump]');
   await click('[data-module=pump]');
-  await click('[data-piece=water]');
+  await click('[data-piece=cold]');
   await click('[data-drop=mount]');
   await click('[data-piece=collar]');
   await click('[data-drop=shaft]');
@@ -196,6 +204,8 @@ test('touch voyage with a collar, early release, sound settings and keyboard tig
   await click('[data-drop="to:plus"]');
   await click(plug('en'));
   await click('[data-drop="to:minus"]');
+  await act('pulse');
+  assert.match(await p.innerText('#cue'),/Flow steady/);
   await act('close');
   await screws('cover',2);
   await act('back');

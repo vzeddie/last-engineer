@@ -121,3 +121,28 @@ main:not(.servicing) #scene {position:relative}
 @media(min-width:901px) {
   main:not(.servicing):has(#context:not(.hidden)) #workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,28%);gap:14px}
 }
+.breaker {display:inline-flex;align-items:center;gap:.5em}
+.breaker::before {content:'';width:.65em;height:.65em;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.breaker.live {background:#4f3420;color:#ffca79}
+.breaker.isolated {background:#173f40;color:#9be2cd}
+.breaker.tripped {background:#562b29;color:#ffb395;border-color:#fc8651}
+.pulse {color:#a1ebed;border-color:#55a7ad}
+.plate .collar,.plate .shaft {min-height:40px;min-width:38px}
+.stamp {position:absolute;bottom:120%;left:48%;transform:translateX(-50%);white-space:nowrap;
+  background:#2c241d;color:#ffdc9f;border:1px solid #c88a49;border-radius:4px;padding:.3em .5em;
+  font:bold clamp(10px,2.65cqw,21px)/1.3 ui-monospace,monospace}
+.stamp::after {content:'';position:absolute;top:100%;left:50%;height:4cqw;border-left:2px solid #d19b5c}
+.arcing::before {content:'';position:absolute;z-index:6;left:49%;top:32%;width:21%;aspect-ratio:1;
+  pointer-events:none;background:radial-gradient(#fff 5%,#fff59c 26%,#ff8e46 56%,transparent 70%);
+  clip-path:polygon(50% 46%,74% 3%,60% 43%,98% 34%,65% 51%,98% 79%,58% 58%,42% 100%,47% 57%,4% 71%,37% 49%,2% 10%);
+  animation:arc .4s ease-out forwards}
+@keyframes arc {from {transform:translate(-50%,-50%) scale(.4)} to {opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+.flowing .rotor {animation:rotateShaft .11s linear 8;stroke:#b4fff0}
+@keyframes rotateShaft {to {translate:0 25px}}
+.stalled .installed {animation:spinTest .07s linear alternate 6}
+@media(prefers-reduced-motion:reduce) {
+  .arcing::before {display:none}
+  .flowing .rotor,.stalled .installed {animation:none}
+}
+.plate .hot i {outline:2px solid #ffbb5c;filter:drop-shadow(0 0 5px #ff95148c)}
+.plate .hot::after {position:absolute;right:-5%;top:1%;content:'ϟ';font:bold 1.2em monospace;color:#ffd789;background:#452d20;border:1px solid #ffa149;border-radius:4px;padding:0 .15em}
