@@ -1,0 +1,120 @@
+// Service artwork uses a 720 × 380 plate. Anchors share coordinates with the
+// cable paths, so resizing never separates a plug from its socket.
+const palette={engine:'#ca7141',pump:'#538b9f',fan:'#b08b56',fridge:'#9eb4b1',purifier:'#429983'};
+const at=(x,y,w,h)=>`left:${x/7.2}%;top:${y/3.8}%;width:${w/7.2}%;height:${h/3.8}%`;
+const plate=(body)=>`<svg class="art" viewBox="0 0 720 380" aria-hidden="true">${body}</svg>`;
+const repeated=(count,fn)=>Array.from({length:count},(_,i)=>fn(i)).join('');
+function machinery(host,open) {
+  const paint=palette[host] || '#446471';
+  return plate(`
+    <defs>
+      <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#192735"/><rect width="6" height="6" fill="#101a26"/></pattern>
+      <pattern id="stripe" width="28" height="20" patternTransform="skewX(-30)" patternUnits="userSpaceOnUse"><rect width="14" height="20" fill="#efb757"/></pattern>
+    </defs>
+    <rect x="5" y="6" width="710" height="370" rx="22" fill="#0a111c"/>
+    <rect x="8" y="5" width="704" height="360" rx="20" fill="#5e7882" stroke="#94a9a9" stroke-width="3"/>
+    <rect x="16" y="14" width="688" height="344" rx="16" fill="#263a47"/>
+    <rect x="28" y="26" width="664" height="320" rx="9" fill="url(#mesh)" stroke="#0b1520" stroke-width="7"/>
+    ${repeated(9,i=>`<path d="M${85+i*68} 7v9m0 336v10" stroke="#243743" stroke-width="7"/>`)}
+    ${open?`<path d="M45 54H162L190 82H520L548 54H670M45 320H160L188 292H528L556 320H670" fill="none" stroke="#465862" stroke-width="9"/>
+      <rect x="40" y="34" width="84" height="9" fill="url(#stripe)"/>`:
+    `<rect x="29" y="25" width="662" height="321" rx="13" fill="${paint}" stroke="#15222c" stroke-width="6"/>
+    <path d="M42 34H678" stroke="#fff" opacity=".32" stroke-width="6"/>
+    <path d="M39 265H680V334H39Z" fill="#071220" opacity=".23"/>
+    <path d="M117 59H603L626 84V241L602 263H118L96 241V84Z" stroke="#0f2537" stroke-width="6" fill="#1b2c39"/>
+    <rect x="109" y="74" width="502" height="170" fill="#344c58"/>
+    ${repeated(7,i=>`<path d="M133 ${99+i*20}h122m210 0h122" stroke="#12212c" stroke-width="10"/><path d="M133 ${105+i*20}h122m210 0h122" stroke="#76909a" stroke-width="2"/>`)}
+    <rect x="281" y="91" width="158" height="131" fill="#192a35" stroke="#647985" stroke-width="4"/>
+    <path d="M314 157l46-38 46 38-46-15Z M323 173l37-15 37 15-37 9Z" fill="#edbb77"/>
+    <text x="360" y="206" text-anchor="middle" fill="#bdd2cb" font-size="15" letter-spacing="3">MERIDIAN</text>
+    <rect x="112" y="289" width="135" height="14" fill="url(#stripe)"/><rect x="473" y="289" width="135" height="14" fill="url(#stripe)"/>`}
+  `);
+}
+
+function partArt(id) {
+  const d=D[id];
+  const body=d.kind==='wire'?
+    `<path d="M12 64C15 6 118 8 115 48S42 94 38 44 133 10 152 49" fill="none" stroke="${d.color}" stroke-width="9"/><path d="M12 58v17m140-32v17" stroke="#f5cd80" stroke-width="12"/>`:
+    d.kind==='coupler'?
+    `<path d="M9 38H158V64H9Z" fill="#a1b6bb"/><rect x="48" y="19" width="70" height="62" rx="6" fill="#b77a35"/><path d="M55 30h58M56 39h58" stroke="#ffd98c" stroke-width="6"/><rect x="80" y="18" width="7" height="64" fill="#533e32"/>`:
+    `<rect x="119" y="42" width="49" height="16" fill="#7b9097"/><rect x="119" y="44" width="49" height="5" fill="#e0e6d7"/>
+    <rect x="8" y="9" width="128" height="82" rx="16" fill="#101c29"/>
+    <rect x="12" y="12" width="120" height="73" rx="12" fill="${d.color}"/>
+    <rect x="14" y="22" width="116" height="10" fill="#fff" opacity=".26"/>
+    <path d="M15 68h114v11H15Z" opacity=".28"/>
+    ${repeated(id==='cold'?11:2,i=>`<rect x="${23+i*(id==='cold'?9:88)}" y="7" width="8" height="85" fill="#334351"/><rect x="${24+i*(id==='cold'?9:88)}" y="11" width="4" height="32" fill="#859898"/>`)}
+    <rect x="40" y="34" width="61" height="29" fill="#ead6af" stroke="#353737" stroke-width="2"/>
+    <text x="70" y="54" text-anchor="middle" font-size="15" font-weight="bold" fill="#243442">${d.v} V</text>
+    ${d.bad?'<path d="M19 32L54 20 70 29 62 49 39 53 50 70 20 63Z" fill="#322827" opacity=".84"/>':''}`;
+  return `<svg class="partArt" viewBox="0 0 170 100" aria-hidden="true">${body}</svg>`;
+}
+function screw(group,i,x,y,tight) {
+  const bit=M.hardware[u.focus][group][i];
+  const title=(tight?'Loosen ':'Tighten ')+group+' screw '+(i+1)+' · '+bit;
+  return `<button class="anchor screw ${tight?'tight':'free'}" style="${at(x,y,76,76)}"
+    data-turn="${group}:${i}" title="${title}" aria-label="${title}"><i></i></button>`;
+}
+function hatch(host) {
+  const points=[[65,63],[655,311],[655,63],[65,311]];
+  const screws=s.covers[host].screws;
+  return machinery(host,false)+
+    `<button class="anchor hatch" style="${at(360,179,501,266)}" data-piece="cover" aria-label="Lift service cover">
+    <span>${screws.some(Boolean)?'SERVICE PANEL':'↑ LIFT COVER'}</span></button>`+
+    screws.map((tight,i)=>screw('cover',i,...points[i],tight)).join('');
+}
+
+function engineInterior() {
+  return machinery('engine',true)+plate(`
+    <path d="M65 350V95H420V48H642V212H590V335" fill="none" stroke="#0b1420" stroke-width="34"/>
+    <path d="M65 350V95H420V48H642V212H590V335" fill="none" stroke="#b87046" stroke-width="25"/>
+    <path d="M60 342V90H415V43H637V207H585V335" fill="none" stroke="#e0a56c" stroke-width="6"/>
+    <path d="M200 317H323V126H500" fill="none" stroke="#86989a" stroke-width="17"/>
+    `)+['reg','filter','pump'].map((id,i)=>
+      `<button class="anchor module ${id}" style="${at([163,351,554][i],188,[160,118,192][i],202)}"
+       data-module="${id}" aria-label="${name(id)}"><i></i><span>${['Control board','Filter','Circulation'][i]}</span></button>`).join('');
+}
+
+const signs=['plus','minus'];
+const symbol=port=>port==='plus'?'+':'−';
+const socket=(end,port)=>[end==='from'?94:351,port==='plus'?123:253];
+const cablePath=([x,y],[a,b])=>`M${x},${y} C${x+42},${y+50} ${a-45},${b+50} ${a},${b}`;
+function cable(id,e,slot) {
+  const color=D[id].color;
+  const from=e.from?socket('from',e.from):[259,67+slot*79];
+  const to=e.terminal?socket('to',e.terminal):[188,67+slot*79];
+  const path=cablePath(from,to);
+  const wire=plate(`<g data-cable="${id}" fill="none" stroke-linecap="round">
+    <path d="${path}" stroke="#0d141e" stroke-width="22"/>
+    <path d="${path}" stroke="${color}" stroke-width="14"/>
+    <path d="${path}" stroke="#fff" opacity=".24" stroke-width="3" transform="translate(0 -3)"/></g>`);
+  const grip=(end,point,port)=>`<button class="anchor plug ${port?'seated':'loose'}"
+    style="${at(...point,74,74)};--coat:${color}" data-piece="${id}" data-end="${end}" data-point="${point}"
+    aria-label="${name(id)} · ${end==='from'?'supply':'motor'} ${port?symbol(port):'loose'}"><i></i></button>`;
+  return [wire,grip('from',from,e.from)+grip('to',to,e.terminal)];
+}
+function drive(host) {
+  const motor=M.motorAt(s,host), collar=s.coupling[host];
+  const wires=Object.entries(s.edges).filter(([,e])=>e.host===host);
+  const links=wires.map(([wire,e],i)=>cable(wire,e,i));
+  let html=machinery(host,true)+plate(`
+    <rect x="48" y="67" width="92" height="240" rx="10" fill="#3e5764" stroke="#0b1721" stroke-width="6"/>
+    <rect x="341" y="87" width="231" height="206" rx="20" fill="#203542" stroke="#5c7a85" stroke-width="6"/>
+    <rect x="423" y="39" width="86" height="302" rx="12" fill="#647e89" stroke="#101d28" stroke-width="6"/>
+    <rect x="583" y="174" width="114" height="32" fill="#637f89"/><rect x="583" y="178" width="114" height="8" fill="#b7cad0"/>
+    <path d="M649 136V244" stroke="#986241" stroke-width="31"/><path d="M641 136V244" stroke="#d69451" stroke-width="7"/>
+    <g fill="#e9dbc3" font-size="17" text-anchor="middle" font-weight="bold"><text x="94" y="194">DC</text><text x="94" y="213">BUS</text>
+    <text x="452" y="319"> </text></g>`);
+  html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${at(487,190,257,172)}">${partArt(motor)}</button>`:
+    `<button class="anchor vacant" data-drop="mount" style="${at(465,190,211,174)}">Empty mount</button>`;
+  if(motor) {
+    html+=s.mounts[host].map((tight,i)=>screw('mount',i,466,i?311:69,tight)).join('');
+    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="Shaft collar" style="${at(600,190,110,87)}">${partArt(collar)}</button>`:
+      '<button class="anchor shaft" data-drop="shaft" aria-label="Fit collar" style="'+at(611,190,70,96)+'"></button>';
+  }
+  for(const end of motor?['from','to']:['from']) for(const port of signs) {
+    const [x,y]=socket(end,port);
+    html+=`<button class="anchor socket" style="${at(x,y,76,76)}" data-drop="${end}:${port}" aria-label="${end==='from'?'Supply':'Motor'} ${symbol(port)}"></button>
+      <b class="anchor polarity" style="${at(x,y+(port==='plus'?-51:51),44,38)}">${symbol(port)}</b>`;
+  }
+  return html+links.map(a=>a[0]).join('')+links.map(a=>a[1]).join('');
+}

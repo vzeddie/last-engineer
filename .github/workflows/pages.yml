@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 24
       - name: Test voyage and assembly models
-        run: node --test tests/model.test.cjs tests/assembly.test.mjs tests/deck.test.cjs
+        run: node --test tests/model.test.cjs tests/assembly.test.mjs tests/deck.test.cjs tests/hands.test.cjs
       - name: Build playable site
         run: node pages/build.mjs
       - uses: actions/upload-pages-artifact@v4

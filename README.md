@@ -4,19 +4,22 @@ A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery
 
 ## Play on GitHub Pages
 
-Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Select an appliance to see visible observations alongside its actions. The four pixel-art rooms share one deck. Select a dim room or its navigation button to walk there automatically. Reduced motion skips the animation and preserves travel costs. Service close-ups retain the original diagrams. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
+[Play the hands-on voyage](https://vzeddie.github.io/last-engineer/). Investigate the engine failure, try a repair and deliver the cargo. Selecting equipment opens its service view and records what the engineer can see. Choose a dim room or its navigation button to walk there. Reduced motion skips travel animation and keeps the same travel costs.
 
-Progress stays in the current browser and origin. The trial and voyage have independent saves. The JSON download is an export for keeping a copy. Import and cloud sync are unavailable. The downloaded HTML runs the voyage separately and does not carry over the online save.
+**Returning players** can resume their previous save in [Classic voyage](https://vzeddie.github.io/last-engineer/classic.html) from **Menu**. The hands-on voyage, Classic and [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) have independent browser saves. Menu also includes settings, help and a JSON save export. **About** includes build details, AI disclosure, release notes and a standalone HTML download. The download starts separately. Cloud sync and save import are unavailable.
 
 ### Learning the controls
 
 The tutorial starts in **Follow play** and updates as you select equipment, open covers, use the workbench and connect leads. **Next** browses the lessons independently. Choose **Follow play** from the topic list to resume live help. Hide it with **×** and reopen it with **Tutorial**. Your browser remembers whether it is hidden. Reading costs no simulated time.
 
-Tablets and desktops automatically zoom into a selected appliance’s room. Phones keep the compact ship overview by default. **Zoom in** and **Whole ship** override automatic framing until reload. Travel always shows the route.
+- Isolate the power, select **Phillips #2** and hold a screw until it clicks. Releasing early cancels the turn. Raised amber screws are loose. Lift the cover when they’re all loose. After seating a cover, hold again to tighten each screw.
+- Pull a plug away or tap it to disconnect. Drag a free end to a socket or tap the plug and then the socket. A fully disconnected wire stays on the local tray.
+- Lift a freed part onto the tray. To take it with you, move it from the tray into the pouch. Use the bench fixture to measure, identify and test parts. Pin a sheet for comparison.
+- Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**. **Zoom in** and **Whole ship** adjust the deck view.
 
 ### Try the shortcut
 
-In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. The 18 AWG lead goes into the pouch and can be used in the pump. Return it to the pouch to reconnect the controls from either side. Existing voyage saves get one installed lead automatically.
+In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. The lead waits on a tray accessible from either side. You can pack it, use it elsewhere or reconnect it. Classic puts the lead directly in the pouch.
 
 ### Publishing
 
@@ -42,12 +45,12 @@ Start with the current design, architecture and roadmap. Later design revisions 
 This is a game, not real-world electrical or mechanical repair guidance.
 
 
-## v0.6 regression checks
+## Regression checks
 
-Run from the repository root with Node.js 22 or newer. The model suite reads the original inline script directly and needs no packages.
+Run from the repository root with Node.js 22 or newer. The reference suite reads the original inline script directly. The hands-on suite builds the Pages model in a Git checkout. Both run without npm packages.
 
 ```sh
-node --test tests/model.test.cjs
+node --test tests/model.test.cjs tests/hands.test.cjs
 ```
 
 Run all suites in the prepared cloud environment with `node --test tests/*.test.cjs tests/*.test.mjs`. For a local Bash setup without Playwright, install test tooling in a temporary directory. The game itself needs no installation.

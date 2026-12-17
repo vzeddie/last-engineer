@@ -22,12 +22,13 @@ function doorPanel() {
   const panel=$('context');
   panel.classList.remove('hidden');
   const working=M.powered(s);
+  const onTray=s.parts.doorLead.loc==='tray:door';
   const status=s.doorOpen?'Open':'Closed';
   const trip=M.route(s,s.room===shortcut.from?shortcut.to:shortcut.from);
   panel.innerHTML='<div class="row spread"><h2>Workshop ↔ Quarters · Pneumatic door</h2>'+
     B('×','dismiss','class="small" aria-label="Close door controls"')+'</div>'+
     '<p>'+status+' · '+(working?'Control lead connected. Removing it leaves the door in its current position.':
-      'Controls offline. '+(s.parts.doorLead.loc==='pouch'?'Lead in pouch.':'Retrieve the door control lead to restore power.'))+
+      'Controls offline. '+(onTray?'Lead on the door tray.':s.parts.doorLead.loc==='pouch'?'Lead in pouch.':'Retrieve the door control lead to restore power.'))+
     '</p><p>'+trip.join(' → ')+' · '+2*(trip.length-1)+' min</p>';
   const row=document.createElement('div');
   row.className='row';
@@ -42,7 +43,10 @@ function doorPanel() {
   if(working) {
     option(s.doorOpen?'Close door':'Latch open','cycle');
     option('Salvage control lead','salvage');
-  } else if(s.parts.doorLead.loc==='pouch') option('Reconnect lead','restore');
+  } else if(onTray || s.parts.doorLead.loc==='pouch') {
+    if(onTray) option('Pack lead in pouch','pack');
+    option('Reconnect lead','restore');
+  }
   panel.append(row);
 }
 

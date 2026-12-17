@@ -1,0 +1,37 @@
+// Compose a standalone page from the existing simulation and pixel deck, with
+// a separate controller. No classic service UI or save is loaded in this page.
+export function chapter(read,classic,menu) {
+  const portion=(text,start,end)=>{
+    const i=text.indexOf(start),j=text.indexOf(end,i+start.length);
+    if(i<0 || j<0) throw Error('Missing chapter boundary '+start);
+    return text.slice(i,j);
+  };
+  const model=portion(classic,'<script>','</script>');
+  const head=portion(classic,'<!DOCTYPE html>','</style>');
+  const guide=read('pages/guide.js');
+  const js=[
+    '(()=>{',
+    read('chapter/model.js'),
+    read('chapter/controller.js'),
+    portion(read('pages/rooms.js'),'function pixelRoom','function select('),
+    read('pages/ship.js'),
+    read('chapter/surface.js'),
+    read('chapter/input.js'),
+    portion(guide,'const lessons','function liveLesson'),
+    read('chapter/thoughts.js'),
+    guide.slice(guide.indexOf('const guideKey=')).replace('meridian.tutorial.visible','meridian.hands.guide'),
+    "document.documentElement.style.setProperty('--turn-time',holdMs+'ms');render();})();"
+  ].join('\n');
+  const chapterMenu=menu.replaceAll('meridian06','meridian.hands.v1')
+    .replaceAll('v0.6','Hands-on')
+    .replace('<h3>On board</h3>','<h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>')
+    .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
+    .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
+    <p>Choose a machine. Isolate its power, select the Phillips and hold each screw until it clicks. Lift the cover. Hold again to tighten after seating the cover.</p>
+    <p>Pull a plug away or tap it. Drag loose plugs to sockets. Move parts onto the local tray before packing them. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
+    <p>In the workshop put a part on the fixture to identify and test it. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
+    .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
+  return head.replace('v0.6','Hands-on')+read('chapter/chapter.css')+'</style></head><body>'+
+    read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html'))+model+'</script><script>'+js+'</script>'+
+    chapterMenu+'</body></html>';
+}

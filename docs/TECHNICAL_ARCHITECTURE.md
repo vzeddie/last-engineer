@@ -24,3 +24,11 @@ Renderer sees state but does not own it. Room, avatar, interactable, appliance c
 ## Existing debt
 v0.6 handcrafted catalog conflates definitions/instances; scalar mount counts rather than stable bolts; host-specific requirements; engine-only installation, no full donor reassembly; simple direct room navigation, descriptive needs; approximate motor sizing, no full circuit/fluid networks; tool purchase demonstration only; placeholder art. Treat tests as behavioral contracts, not code structure to preserve blindly.
 
+
+## Hands-on chapter on Pages
+
+`pages/build.mjs` keeps the previous hosted game at `classic.html`. The root page reuses its inline catalog, solver, room graph, pixel deck and tutorial controls. `chapter/build.mjs` assembles the standalone HTML. This build still depends on recognizable boundaries in the reference scripts. Run the generated-page browser tests after changing those boundaries.
+
+- `chapter/model.js` adds atomic actions to the reference model. Each action runs on a copy. A rejected action leaves the previous state and time intact. Locations identify the single owner of each physical part. The two mounting screws are tracked individually and mirrored into the count used by the reference solver.
+- `chapter/input.js` owns pointer capture, keyboard holds, drag previews, cancellation and generated Web Audio. Only completed gestures submit actions. `chapter/surface.js` shares one coordinate system for artwork, sockets and paths. `chapter/controller.js` renders the current view and handles persistence. `chapter/thoughts.js` derives dialogue without executing commands.
+- `meridian.hands.v1` keeps the new voyage separate from `meridian06`. Tool selection, trays and notes persist. In-progress gestures are transient. Specialist drivers have capability definitions, but the first voyage uses Phillips hardware throughout. New hardware needs a matching visible head design and a reachable source for its tool. Specialist rewards, richer donor simulation and multi-voyage progression remain future work.

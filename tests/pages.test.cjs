@@ -13,7 +13,7 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   const files = readdirSync(site, { recursive: true });
   assert.deepEqual(files.sort(), ['assembly', 'assembly/demo.js', 'assembly/fixture.js',
     'assembly/hardware.json', 'assembly/index.html', 'assembly/model.js',
-    'assembly/observations.js', 'index.html']);
+    'assembly/observations.js', 'classic.html', 'index.html']);
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
   const server = createServer((req, res) => {
     const path = req.url.replace(/^\/last-engineer\//, '').replace(/\/$/, '/index.html') || 'index.html';
@@ -34,7 +34,7 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   page.on('pageerror', e => errors.push(e.message));
   page.setDefaultTimeout(3000);
   const home = 'http://127.0.0.1:' + server.address().port + '/last-engineer/';
-  await page.goto(home);
+  await page.goto(home+'classic.html');
   const click = name => page.getByRole('button', { name }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const width = () => page.locator('.pixelRoom').evaluate(el => el.getBoundingClientRect().width);
@@ -110,6 +110,9 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   assert.match(await page.innerText('#entries'), /Cabin fan/);
   await page.getByRole('link', { name: /Return to voyage/ }).click();
   await page.waitForURL(home);
+  await click('Menu');
+  await page.getByRole('link',{name:/Classic voyage/}).click();
+  await page.waitForURL(home+'classic.html');
   assert.equal(await page.innerText('[data-room].active'), 'Galley');
   await click('Workshop');
   await click('Door controls');
@@ -125,7 +128,7 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   const voyage = await browser.newPage();
   voyage.on('pageerror', e => errors.push(e.message));
   voyage.setDefaultTimeout(3000);
-  await voyage.goto(home);
+  await voyage.goto(home+'classic.html');
   await require('./voyage.cjs')(voyage, true);
   assert.deepEqual(errors, []);
 });

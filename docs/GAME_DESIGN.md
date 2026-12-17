@@ -7,7 +7,7 @@ A cozy, hopeful hard-SF point-and-click engineering adventure. Real engineering 
 - Isometric/dimetric 2.5D pixel-art dollhouse, using flat 2D layered placeholders until art is ready.
 - Customizable little avatar, click-directed automatic walking and interactions; no WASD, no manual traversal grind. Animate carrying, pushing, opening, tinkering and reactions. Preserve the approachable speed and scale of the discovery prototype.
 - Hover outlines and recognizable names; tap/click context menus: inspect, operate, move, open, disassemble in place. One focused overlay at a time. No permanent inventory grids or dense dashboards.
-- Dedicated appliance close-up: exterior first, service covers expose physically installed parts and connections; removed parts go to tray/pouch. Never show exploded internals before access.
+- Dedicated appliance close-up: exterior first, service covers expose physically installed parts and connections; removed parts stay on a local tray beside the machine until deliberately packed. The pouch can carry several motors. Its eventual capacity is open. Never show exploded internals before access.
 - Assisted mode skips repeated manipulation and transport setup but shares physical constraints, costs and effects with manual mode.
 - Short sessions, deliberate simulated time, pause/save any time, no real-world countdown or daily obligation.
 
@@ -30,12 +30,12 @@ One compelling handcrafted level before procedural ships, complex survival, econ
 
 ## Progression through tool access
 
-Begin with a Phillips screwdriver and a flathead screwdriver. Make the first voyage exploratory within a manageable set of accessible mechanisms. Keep at least two viable first repairs within the starting kit. Place optional equipment in view early so revisiting familiar rooms with better tools opens new possibilities.
+Begin the hands-on voyage with one Phillips #2 screwdriver. Select it and hold on each fastener for a complete animated turn with optional mechanical sound. A flathead can be acquired later. The independent assembly trial still starts with both drivers. Make the first voyage exploratory within a manageable set of accessible mechanisms. Keep at least two viable first repairs within the starting kit. Place optional equipment in view early so revisiting familiar rooms with better tools opens new possibilities.
 
 - Give each fastener a drive type. Match it to a tool capability. Torx drivers, internal hex keys and external hex sockets expand what the player can service independently.
 - A specialist cover restricts the whole interior. A specialist fastener inside an ordinary cover restricts only its attachment. Preserve exterior inspection, normal operation and access to unrelated parts. Show a required tool only when the player can see that fastener.
 - Apply the same checks when loosening, tightening or using assistance. Let players put accessible parts back and leave. A rejected assisted action changes neither the assembly nor elapsed time.
-- Keep starter routes and new tool sources reachable without the tools they provide. Standard sets cover common sizes in one acquisition. Unusual industrial sizes or specialized drive patterns can require a separate tool. Automatically use an available match. Exact kit contents, rewards, prices and acquisition order remain open.
+- Keep starter routes and new tool sources reachable without the tools they provide. Standard sets cover common sizes in one acquisition. Unusual industrial sizes or specialized drive patterns can require a separate tool. Check the selected driver against the visible fastener. Keep the choice in hand between turns. Exact kit contents, rewards, prices and acquisition order remain open.
 
 ## Learning to improvise
 

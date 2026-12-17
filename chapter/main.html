@@ -1,0 +1,37 @@
+<main>
+  <header class="row spread">
+    <div><small>S/V MERIDIAN &nbsp; / &nbsp; 01 &nbsp; SPECIAL DELIVERY</small>
+      <h1>The Last Engineer</h1></div>
+    <div class="row">
+      <span id="clock"></span>
+      <button id="notebook">Notebook</button>
+      <button id="prefs">Settings</button>
+      <button id="reset">Restart</button>
+    </div>
+  </header>
+  @@GUIDE@@
+  <div id="milestone"></div>
+  <div id="workspace">
+    <div id="station">
+      <div id="tools" class="row"></div>
+      <div id="scene" class="scene"></div>
+      <div id="cue" role="status"></div>
+      <div id="storage"></div>
+    </div>
+    <aside id="context" class="panel hidden"></aside>
+  </div>
+  <dialog id="log">
+    <form method="dialog"><button>Close</button></form>
+    <h2>Engineering notebook</h2>
+    <div class="row"><select id="noteList" aria-label="My notes"></select><button id="addNote">New note</button></div>
+    <label><input id="noteTitle" aria-label="Note title" maxlength="60"><textarea id="notes" aria-label="My notes" placeholder="What have I tried?"></textarea></label>
+    <h3>Discovery log</h3>
+    <div id="entries"></div>
+  </dialog>
+  <dialog id="settings">
+    <h2>Engineer settings</h2>
+    <p><label><input type="checkbox" id="audioOn"> Mechanical sounds</label></p>
+    <div class="row"><label>Skin <input type="color" id="skin"></label><label>Shirt <input type="color" id="shirt"></label><label>Hair <input type="color" id="hair"></label></div>
+    <p><button id="settingsClose">Done</button></p>
+  </dialog>
+</main>

@@ -1,3 +1,4 @@
+import { chapter } from '../chapter/build.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,9 +37,11 @@ if (!['function serviceScene()', 'function actionPanel()', 'function pixelRoom('
 }
 if (!voyage.includes('</style></head>') || !voyage.includes('</body>')) throw Error('Unexpected voyage HTML');
 mkdirSync(resolve(out, 'assembly'), { recursive: true });
-writeFileSync(resolve(out, 'index.html'), voyage
+const classic = voyage
   .replace('</style></head>', () => read('pages/menu.css') + read('pages/rooms.css') + read('pages/guide.css') + '</style></head>')
-  .replace('</body>', () => menu + '</body>'));
+  .replace('</body>', () => menu.replace('<h3>On board</h3>', '<h3>On board</h3><p><a href="./">Hands-on voyage</a></p>').replace('./index.html','./classic.html') + '</body>');
+writeFileSync(resolve(out, 'classic.html'), classic);
+writeFileSync(resolve(out, 'index.html'), chapter(read,classic,menu));
 
 // Publish only runtime files. Use .js for hosts with limited module MIME mappings.
 for (const file of ['index.html', 'hardware.json', 'demo.mjs', 'fixture.mjs', 'model.mjs', 'observations.mjs']) {

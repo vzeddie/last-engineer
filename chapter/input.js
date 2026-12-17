@@ -1,0 +1,274 @@
+// Pointer capture keeps the cable under the finger even outside a socket.
+// No model transition until a valid drop or a completed turn.
+let audio, gesture;
+const holdMs=560;
+function sound(kind) {
+  if(!s.sound || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    if(audio.state==='suspended') audio.resume();
+    const start=audio.currentTime;
+    if(kind==='turn' || kind==='snap') {
+      // A short metal tooth strike with a decaying scrape. Audio is generated
+      // on the first gesture and never requires a download.
+      const ticks=audio.createBuffer(1,Math.floor(audio.sampleRate*.046),audio.sampleRate);
+      const samples=ticks.getChannelData(0);
+      const pitch=kind==='turn'?1700:940;
+      for(let i=0;i<samples.length;i++) {
+        const t=i/audio.sampleRate;
+        samples[i]=.22*((Math.random()-.5)*Math.exp(-t*130)+Math.sin(t*pitch*2*Math.PI)*Math.exp(-t*220));
+      }
+      const source=audio.createBufferSource();
+      source.buffer=ticks;
+      source.connect(audio.destination);
+      source.start();
+      return;
+    }
+    const tones={blocked:[104,78],drop:[220,126],spin:[145,520]};
+    const [a,b]=tones[kind];
+    const osc=audio.createOscillator(), gain=audio.createGain();
+    osc.type='sine';
+    const length=kind==='spin'?.48:.085;
+    osc.frequency.setValueAtTime(a,start);
+    osc.frequency.exponentialRampToValueAtTime(b,start+length);
+    gain.gain.setValueAtTime(.075,start);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+length);
+    osc.connect(gain).connect(audio.destination);
+    osc.start();
+    osc.stop(start+length);
+  } catch { /* A muted browser must still allow assembly. */ }
+}
+
+function feedback(message,blocked=false) {
+  const strip=$('cue');
+  strip.textContent=message;
+  strip.classList.toggle('blocked',blocked);
+  if(blocked) {
+    sound('blocked');
+    if(!reducedMotion.matches) {
+      document.querySelectorAll('.installed,[data-cable],.hatch').forEach(el=>
+        el.animate([{translate:'0'},{translate:'5px -3px'},{translate:'-3px 1px'},{translate:'0'}],230));
+    }
+  }
+}
+
+// Mark reachable destinations without giving away polarity or mechanical fit.
+function markTargets(id,end) {
+  const here=s.parts[id]?.loc===u.focus;
+  const options=[];
+  if(!end) {
+    if(s.parts[id].loc==='pouch' || here) options.push('tray');
+    else options.push('pouch');
+    if(u.focus==='bench' && u.fixture!==id) options.push('fixture');
+    if(!here && D[id].kind==='motor') options.push('mount');
+    if(!here && D[id].kind==='coupler') options.push('shaft');
+  }
+  if(D[id].kind==='wire') {
+    for(const side of end?[end]:['from','to']) for(const port of signs) {
+      const key=side==='from'?'from':'terminal';
+      if(!Object.values(s.edges).some(e=>e.host===u.focus && e[key]===port)) options.push(side+':'+port);
+    }
+  }
+  for(const el of document.querySelectorAll('[data-drop]')) {
+    if(options.includes(el.dataset.drop) && !el.parentElement.closest('[data-drop]')) el.classList.add('possible');
+  }
+}
+
+function targetFor(el) {
+  const socket=el?.closest('[data-drop],.plug.seated');
+  if(socket?.matches('.plug')) {
+    const end=socket.dataset.end, e=s.edges[socket.dataset.piece];
+    return end+':'+(end==='to'?e.terminal:e.from);
+  }
+  return socket?.dataset.drop;
+}
+
+function drop(piece,end,dest,dragged) {
+  const host=u.focus;
+  const loc=s.parts[piece]?.loc;
+  if(piece==='cover') return perform({type:'open',host});
+  if(end || (D[piece].kind==='wire' && /^(from|to):/.test(dest))) {
+    const [side,port]=(dest||'').split(':');
+    if(port) {
+      if(end && side!==end) return feedback('That plug belongs on the other side of the circuit.',true);
+      return perform({type:'end',host,id:piece,end:side,port});
+    }
+    if(s.edges[piece]?.[end]) return perform({type:'end',host,id:piece,end,port:null});
+    return pick(piece,end);
+  }
+  if(dest==='mount' || dest==='shaft') {
+    if(D[piece].kind!==(dest==='mount'?'motor':'coupler')) return feedback('That won’t fit here.',true);
+    return perform({type:'install',host,id:piece});
+  }
+  if(loc===host) {
+    if(dest==='pouch') return feedback('I’ll set it on the local tray first. Then I can pack it.',true);
+    if(dragged || dest==='tray') return perform({type:'lift',host,id:piece});
+  }
+  if(dest==='pouch'||dest==='tray') {
+    const to=dest==='tray'?M.trays(host):dest;
+    if(loc!==to) return perform({type:'transfer',id:piece,host,dest:to});
+  }
+  if(dest==='fixture' && host==='bench') {
+    if(loc==='pouch' && !perform({type:'transfer',id:piece,host,dest:M.trays(host)})) return;
+    u.held=null;
+    u.selected=piece;
+    render();
+    return;
+  }
+  pick(piece,end);
+}
+function pick(id,end) {
+  u.held=u.held?.id===id && u.held.end===end?null:{id,end};
+  u.selected=id;
+  M.observe(s,id);
+  render();
+  if(!u.held) return;
+  const hint=end?'Tap an empty terminal to seat this plug.':
+    s.parts[id].loc===u.focus?'Tap the local tray to lift this part out.':
+    'Tap a destination or drag this part there.';
+  feedback(hint);
+}
+
+function release() {
+  if(!gesture) return;
+  clearTimeout(gesture.timer);
+  clearInterval(gesture.ratchet);
+  gesture.el.classList.remove('turning','pulling');
+  gesture.ghost?.remove();
+  for(const el of gesture.tethered||[]) el.style.translate='';
+  document.querySelectorAll('.aim').forEach(el=>el.classList.remove('aim'));
+  if(gesture.paths) gesture.paths.forEach(([path,d])=>path.setAttribute('d',d));
+  document.querySelectorAll('.possible').forEach(el=>el.classList.remove('possible'));
+  gesture=null;
+  if(u.held) markTargets(u.held.id,u.held.end);
+}
+function turn(el) {
+  const [group,i]=el.dataset.turn.split(':');
+  const action={type:'turn',host:u.focus,index:Number(i),driver:s.driver,group};
+  if(!M.drivers[s.driver]?.fits.includes(M.hardware[u.focus][group][i]) || !s.isolated[u.focus==='pump'?'engine':u.focus]) {
+    release();
+    perform(action);
+    return;
+  }
+  el.classList.add('turning');
+  sound('turn');
+  gesture.ratchet=setInterval(()=>sound('turn'),95);
+  gesture.timer=setTimeout(()=>{
+    release();
+    perform(action);
+    document.querySelector('[data-turn="'+el.dataset.turn+'"]')?.focus({preventScroll:true});
+  },holdMs);
+}
+// A touch can generate a second click on whatever moved under the finger
+// after pointerup rebuilt the tray. Consume that click, never the next press.
+let handledPress=false;
+document.addEventListener('click',e=>{
+  if(handledPress && e.detail>0) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    handledPress=false;
+  }
+},true);
+function begin(e) {
+  if(e.isPrimary) handledPress=false;
+  const el=e.target.closest('[data-turn],[data-piece]');
+  if(!el || gesture || e.button!==0 || !e.isPrimary) return;
+  e.preventDefault();
+  handledPress=true;
+  el.setPointerCapture(e.pointerId);
+  gesture={el,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+  if(el.dataset.turn) turn(el);
+}
+function movePointer(e) {
+  const g=gesture;
+  if(!g || g.pointer!==e.pointerId || g.el.dataset.turn) return;
+  const dx=e.clientX-g.x, dy=e.clientY-g.y;
+  if(!g.ghost && Math.hypot(dx,dy)<7) return;
+  const {piece,end}=g.el.dataset;
+  // Keep the motor and attached plugs together until the last restraint is clear.
+  if(g.el.classList.contains('installed')) {
+    if(!g.tethered) {
+      const plugs=[...document.querySelectorAll('.plug.seated[data-end="to"]')];
+      if(plugs.length || s.parts[piece].bolts || s.coupling[u.focus]) {
+        g.tethered=[g.el,...plugs];
+        g.paths=plugs.flatMap(plug=>{
+          const wire=plug.dataset.piece;
+          const from=document.querySelector('.plug[data-piece="'+wire+'"][data-end="from"]');
+          const point=el=>el.dataset.point.split(',').map(Number);
+          return [...document.querySelectorAll('[data-cable="'+wire+'"] path')]
+            .map(p=>[p,p.getAttribute('d'),point(from),point(plug)]);
+        });
+      }
+    }
+    if(g.tethered) {
+      if(reducedMotion.matches) return;
+      const k=9/(Math.hypot(dx,dy)+15);
+      for(const el of g.tethered) el.style.translate=dx*k+'px '+dy*k+'px';
+      const scale=720/$('plate').getBoundingClientRect().width;
+      for(const [p,,from,[x,y]] of g.paths) p.setAttribute('d',cablePath(from,[x+dx*k*scale,y+dy*k*scale]));
+      return;
+    }
+  }
+  if(!g.ghost) {
+    if(piece!=='cover') markTargets(piece,end);
+    const bounds=g.el.getBoundingClientRect();
+    g.ghost=g.el.cloneNode(true);
+    g.ghost.removeAttribute('data-piece');
+    g.ghost.classList.add('ghost');
+    g.ghost.setAttribute('aria-hidden','true');
+    g.ghost.style.width=bounds.width+'px';
+    g.ghost.style.height=bounds.height+'px';
+    g.el.classList.add('pulling');
+    document.body.append(g.ghost);
+    if(end) {
+      g.paths=[...document.querySelectorAll('[data-cable="'+piece+'"] path')].map(p=>[p,p.getAttribute('d')]);
+      g.fixed=document.querySelector('.plug[data-piece="'+piece+'"]:not([data-end="'+end+'"])').dataset.point.split(',').map(Number);
+    }
+  }
+  g.ghost.style.left=e.clientX+'px';
+  g.ghost.style.top=e.clientY+'px';
+  if(end) {
+    const box=$('plate').getBoundingClientRect();
+    const cursor=[720*(e.clientX-box.left)/box.width,380*(e.clientY-box.top)/box.height];
+    const d=end==='to'?cablePath(g.fixed,cursor):cablePath(cursor,g.fixed);
+    g.paths.forEach(([p])=>p.setAttribute('d',d));
+  }
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');
+  if(g.target!==target) {
+    g.target?.classList.remove('aim');
+    target?.classList.add('aim');
+    g.target=target;
+  }
+}
+function finish(e) {
+  const g=gesture;
+  if(!g || g.pointer!==e.pointerId) return;
+  const {piece,end,turn}=g.el.dataset;
+  const target=g.ghost?targetFor(document.elementFromPoint(e.clientX,e.clientY)):null;
+  release();
+  if(turn) return feedback('Keep holding until the screw clicks into place.');
+  drop(piece,end,target,!!(g.ghost||g.tethered));
+}
+
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('[data-turn],[data-piece]')) e.preventDefault();
+});
+document.addEventListener('pointerdown',begin);
+document.addEventListener('pointermove',movePointer);
+document.addEventListener('pointerup',finish);
+document.addEventListener('pointercancel',release);
+document.addEventListener('lostpointercapture',e=>{if(gesture?.pointer===e.pointerId) release();});
+window.addEventListener('blur',release);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') {
+    release();
+    if(u.held) { u.held=null; render(); }
+  }
+  if(e.target.dataset.turn && ['Enter',' '].includes(e.key)) {
+    e.preventDefault();
+    if(e.repeat || gesture) return;
+    gesture={el:e.target,key:e.key};
+    turn(e.target);
+  }
+});
+document.addEventListener('keyup',e=>{if(gesture?.key===e.key) release();});
