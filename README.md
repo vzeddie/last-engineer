@@ -2,8 +2,22 @@
 
 A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery, diagnose failures, and rebuild your spacecraft at the cost of comforts and conveniences.
 
+## Play on GitHub Pages
+
+Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
+
+Progress stays in the current browser and origin. The trial and voyage have independent saves. The JSON download is an export for keeping a copy. Import and cloud sync are unavailable. The downloaded HTML runs the voyage separately and does not carry over the online save.
+
+### Publishing
+
+1. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**.
+2. Push or merge the workflow and game files to `main`. The [Pages workflow](.github/workflows/pages.yml) tests the models, builds the site and deploys it with the built-in GitHub token.
+3. If Pages was enabled after the push, use **Actions → Pages → Run workflow** on `main`. The deployment job reports the published URL.
+
+For a local preview in a Git checkout with Node 24, run `node pages/build.mjs` followed by `python3 -m http.server 8080 --bind 127.0.0.1 --directory site`. Only the generated `site/` directory goes to Pages. No runtime API keys or external services are needed.
+
 ## Prototype
-Open [index.html](index.html) locally in a desktop browser. It is the standalone v0.6 prototype; no installation, network, API keys or backend needed. The file is a behavioral reference, not production architecture. It contains a simplified protected DC simulation and placeholder artwork. Local storage is best-effort. No Godot project or deployed Pages site yet.
+Open [index.html](index.html) locally in a desktop browser. It is the standalone v0.6 prototype; no installation, network, API keys or backend needed. The file is a behavioral reference, not production architecture. It contains a simplified protected DC simulation and placeholder artwork. Local storage is best-effort. The hosted menu is added at build time so this reference stays unchanged.
 
 ## Documentation
 - [Current game design](docs/GAME_DESIGN.md)
@@ -17,3 +31,53 @@ Start with the current design, architecture and roadmap. Later design revisions 
 
 This is a game, not real-world electrical or mechanical repair guidance.
 
+
+## v0.6 regression checks
+
+Run from the repository root with Node.js 22 or newer. The model suite reads the original inline script directly and needs no packages.
+
+```sh
+node --test tests/model.test.cjs
+```
+
+Run all suites in the prepared cloud environment with `node --test tests/*.test.cjs tests/*.test.mjs`. For a local Bash setup without Playwright, install test tooling in a temporary directory. The game itself needs no installation.
+
+```sh
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" playwright@1.62.1
+"$tools_dir/node_modules/.bin/playwright" install chromium
+NODE_PATH="$tools_dir/node_modules" node --test tests/*.test.cjs tests/*.test.mjs
+```
+
+The browser test starts a temporary loopback HTTP server and uses a fresh Chromium profile. It prefers /usr/bin/chromium when present. It checks desktop clicks, bench comparison, note persistence, mid-repair resume, delivery, purchase and reset. Touch, file URLs and other browsers remain unverified.
+
+One executable TODO documents a known v0.6 journal defect. After a closed → open → closed sequence the latest observation still says open. Node reports this assertion separately and does not fail the run for it. Remove the TODO when the behavior is corrected.
+
+See the [architecture review and implementation proposal](docs/ARCHITECTURE_REVIEW.md) for the next milestones.
+
+## Phase 2 assembly experiment
+
+Run `node --test tests/assembly.test.mjs` with Node alone. The [fixture](experiments/assembly/fixture.mjs) and [model](experiments/assembly/model.mjs) are isolated from the playable HTML and its saves.
+
+Four equipment profiles share a simplified fan model with captive fasteners and two retained leads. A motor occupies the mount or the pouch. Each lead end references an installed port or is disconnected. The spare and mismatched motors exist only for tests. A matching spare can restore operation even when the original is damaged.
+
+`execute(state, ...actions)` returns a new state or throws without committing any steps. Assistance finishes removal of a selected motor from an already isolated, open assembly. Players still choose the replacement and wiring. The minute costs and separate isolation action are provisional test assumptions. Version 2 JSON snapshots belong only to this experiment.
+
+Operating status checks assembly, shaft fit, condition and polarity. Load calculations, arbitrary nested housings, loose wire transport, tool reach, travel and full discovery UI remain outside this experiment. No engine choice is implied.
+
+### Try fastener progression
+
+From the repository root run `python3 -m http.server 8080 --bind 127.0.0.1 --directory experiments/assembly` and open the server root in a modern browser with JSON module support. This trial has separate local saves per fixture. It never reads or writes the v0.6 voyage. Version 1 assembly snapshots migrate to the basic fixture with starter tools.
+
+Use **Inspect and record** on the cabin fan, then open its cover and inspect again. The field journal preserves observations across machines and offers optional explanations. Check another machine's exterior and predict what might be inside. **Test controls** simulates tool rewards. Resetting a fixture preserves your shared kit and journal.
+
+| Equipment | Trial hardware |
+| --- | --- |
+| Cabin fan | Starter screwdrivers throughout |
+| Galley vent | Starter cover, 4 mm hex key inside |
+| Cabinet cooler | Torx T15 and T20 cover, 5 mm hex key and 8 mm socket inside |
+| Cargo extractor | 8 and 10 mm socket cover, 5 and 12 mm hex keys inside |
+
+The demo automatically reconnects leads to keep the focus on fasteners. Sizes and markings are illustrative. Rewards have no fixed price or order. Each machine has its own trial clock. The four examples exercise one mechanism, without a shared salvage inventory.
+
+Run `node experiments/assembly/compare.mjs` with Godot 4 on PATH to compare fastener labels and availability across four profiles, two layers, two fasteners and five kit states using shared hardware.json. This headless check excludes rendering, export and performance.

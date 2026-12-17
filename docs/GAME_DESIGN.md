@@ -27,3 +27,25 @@ Take cargo contract → prepare ship → travel and maintain → diagnose and im
 ## Priorities
 One compelling handcrafted level before procedural ships, complex survival, economy or full final art. Avoid scope creep. See TECHNICAL_ARCHITECTURE.md and VERTICAL_SLICE.md. Historical decisions and rationale: DESIGN_HISTORY.md.
 
+
+## Progression through tool access
+
+Begin with a Phillips screwdriver and a flathead screwdriver. Make the first voyage exploratory within a manageable set of accessible mechanisms. Keep at least two viable first repairs within the starting kit. Place optional equipment in view early so revisiting familiar rooms with better tools opens new possibilities.
+
+- Give each fastener a drive type. Match it to a tool capability. Torx drivers, internal hex keys and external hex sockets expand what the player can service independently.
+- A specialist cover restricts the whole interior. A specialist fastener inside an ordinary cover restricts only its attachment. Preserve exterior inspection, normal operation and access to unrelated parts. Show a required tool only when the player can see that fastener.
+- Apply the same checks when loosening, tightening or using assistance. Let players put accessible parts back and leave. A rejected assisted action changes neither the assembly nor elapsed time.
+- Keep starter routes and new tool sources reachable without the tools they provide. Standard sets cover common sizes in one acquisition. Unusual industrial sizes or specialized drive patterns can require a separate tool. Automatically use an available match. Exact kit contents, rewards, prices and acquisition order remain open.
+
+## Learning to improvise
+
+Design each new challenge around something a player can first observe, then try in a safe context and later recognize in an unfamiliar machine. Preserve optional explanations and journal access throughout. Experienced players can act on their own knowledge immediately.
+
+| Principle | Early encounter | Later application |
+| --- | --- | --- |
+| Fasteners | Compare a visible recess or external head with the kit. Read a marked size when present. | Recognize that the usual set lacks a size. Unmarked dimensions need evidence such as a fit check. |
+| Structures | Follow a rotating shaft from a supported motor to a fan. | Distinguish mounting fit from coupling fit and trace a drive through an unfamiliar mechanism. |
+| Electronics | Trace two leads, read a label, observe a protected test. | Distinguish supply readings from component ratings and reason about polarity, current limits and load. |
+| Salvage | Observe airflow, then expose a motor and discover the cost of removing it. | Infer possible sources from motion, sound and function. A passive vent or belt-driven fan may have no local motor. Investigate before sacrificing equipment. |
+
+Playtest for transfer. Present an unfamiliar appliance and ask what might be inside, what evidence would confirm it and what taking a part would cost. Success means a reasoned, testable plan. Never require a quiz or award knowledge points. Keep observations distinct from guesses and never auto-select a donor.

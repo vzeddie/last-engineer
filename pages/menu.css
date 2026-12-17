@@ -1,0 +1,14 @@
+:is(#shipMenu,#shipAbout) {width:26rem;max-height:88dvh;padding:1.25rem;line-height:1.5;box-shadow:0 18px 70px #0007}
+:is(#shipMenu,#shipAbout) header {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+:is(#shipMenu,#shipAbout) h2 {margin:0;color:#ffe7be}
+:is(#shipMenu,#shipAbout) h3 {font:600 .77rem system-ui;text-transform:uppercase;letter-spacing:.11em;color:#9cd9cd;margin:1.2rem 0 .5rem}
+:is(#shipMenu,#shipAbout) p {color:#c6d7d8;margin:.55rem 0}
+:is(#shipMenu,#shipAbout) a {color:#a7e5db}
+:is(#shipMenu,#shipAbout) summary {cursor:pointer;color:#ffcd90;padding:.5rem 0}
+#shipMenu .control {background:#294552;padding:8px;border:1px solid #526b72;border-radius:5px;text-decoration:none}
+#shipMenu .control:hover {background:#426c6a}
+#shipMenu #showAbout {margin:1rem 0;width:100%}
+#shipMenu #reset {color:#ffc2aa;border-color:#a86d58;background:#483435;width:100%}
+#shipAbout dl {display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem}
+#shipAbout dt {color:#9cd9cd}
+#shipAbout dd {margin:0;overflow-wrap:anywhere}

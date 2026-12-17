@@ -1,0 +1,101 @@
+<dialog id="shipMenu" aria-labelledby="menuTitle">
+  <header><h2 id="menuTitle">Menu</h2><button data-close>Close</button></header>
+  <h3>On board</h3>
+  <div class="row">
+    <button id="engineerPrefs">Engineer settings</button>
+    <a class="control" href="./assembly/">Assembly trial ↗</a>
+  </div>
+  <p>The trial has its own toolkit, journal and progress.</p>
+  <h3>Voyage save</h3>
+  <p id="saveStatus" role="status"></p>
+  <button id="downloadSave">Download save</button>
+  <h3>Help</h3>
+  <details>
+    <summary>How to play</summary>
+    <p>Select equipment to inspect it. Examine an appliance to reach its service cover. Use the room buttons to travel and the pouch to find loose parts.</p>
+    <p>Pin observations to compare them. Open Notebook for your discovery log and personal notes. Reading takes no flight time.</p>
+    <p>Engineer settings lets you change your appearance and turn on assisted disassembly.</p>
+  </details>
+  <button id="showAbout">The Last Engineer v0.6 · About</button>
+  <div id="restartSlot"></div>
+</dialog>
+<dialog id="shipAbout" aria-labelledby="aboutTitle">
+  <header><h2 id="aboutTitle">The Last Engineer</h2><button data-close>Close</button></header>
+  <dl>
+    <dt>Version</dt><dd>v0.6 · Chapter 01</dd>
+    <dt>Build</dt><dd>@@BUILD@@</dd>
+    <dt>Built</dt><dd>@@DATE@@</dd>
+    <dt>Commit</dt><dd><code id="revision">@@COMMIT@@</code></dd>
+  </dl>
+  <div class="row">
+    <button id="copyRevision">Copy commit</button>
+    <a href="https://github.com/vzeddie/last-engineer" target="_blank" rel="noopener">Source on GitHub ↗</a>
+  </div>
+  <p><a href="./index.html" download="the-last-engineer-v0.6.html">Download the standalone voyage</a></p>
+  <h3>AI disclosure</h3>
+  <p>A human directed the game’s concept, mechanics and progression. OpenAI ChatGPT and Codex helped develop the design, write code and test the game. Gameplay runs locally without an AI service.</p>
+  <details>
+    <summary>Release notes · may contain spoilers</summary>
+    <p>Chapter 01 introduces a protected motor test bench, individual wire connections and two ways to restore propulsion. Deliver cargo to purchase a voltmeter.</p>
+    <p>The separate assembly trial explores tool sets, specialist fasteners and a shared field journal. It requires a web server.</p>
+  </details>
+  <p>This is a fictional simulation. Its simplified engineering rules are for play only.</p>
+</dialog>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const menu = get('shipMenu');
+  const about = get('shipAbout');
+  const trigger = document.createElement('button');
+  trigger.textContent = 'Menu';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  const preferences = get('prefs');
+  preferences.replaceWith(trigger);
+  const restart = get('reset');
+  get('restartSlot').append(restart);
+  restart.textContent = 'Restart voyage';
+  restart.addEventListener('click', () => menu.close());
+  for (const dialog of [menu, about]) {
+    dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  }
+  trigger.onclick = () => {
+    let saved;
+    try { saved = localStorage.getItem('meridian06'); } catch {}
+    get('saveStatus').textContent = saved
+      ? 'Saved in this browser. Clearing site data removes local progress.'
+      : 'Local save unavailable. Keep this tab open to retain your progress.';
+    get('downloadSave').disabled = !saved;
+    menu.showModal();
+  };
+  get('showAbout').onclick = () => about.showModal();
+  get('engineerPrefs').onclick = () => {
+    menu.close();
+    preferences.click();
+  };
+  get('downloadSave').onclick = () => {
+    try {
+      const data = localStorage.getItem('meridian06');
+      if (!data) throw new Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      link.download = 'meridian-v0.6.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    } catch {
+      get('saveStatus').textContent = 'Unable to read the local save.';
+    }
+  };
+  get('copyRevision').onclick = async event => {
+    try {
+      await navigator.clipboard.writeText(get('revision').textContent);
+      event.target.textContent = 'Copied';
+    } catch {
+      event.target.textContent = 'Select the commit to copy it';
+    }
+  };
+  if (location.protocol === 'file:') {
+    menu.querySelector('a').remove();
+    menu.querySelector('p').textContent = 'The assembly trial is available on the hosted site.';
+  }
+})();
+</script>

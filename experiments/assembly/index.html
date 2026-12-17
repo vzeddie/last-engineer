@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian · Service trial</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; background:#142228; color:#fbebce; font:16px/1.5 system-ui}
+main {max-width:42rem; margin:4vh auto; padding:1rem}
+h1 {margin:.4rem 0; font-size:1.7rem}
+small, label {color:#9bdbce; letter-spacing:.06em}
+section {background:#223840; padding:1rem; border-radius:1rem; margin:1rem 0}
+button, select {font:inherit; background:#294852; color:inherit; border:1px solid #6a9297; padding:.65rem; border-radius:.5rem; margin:.2rem}
+button:hover, button:focus-visible {background:#42616a}
+button[aria-disabled=true], #message {color:#ffcb88}
+#hardware {display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+#hardware button {text-align:left; min-height:6rem}
+#message {min-height:3em}
+summary {cursor:pointer}
+</style>
+<main>
+<small>MERIDIAN / ASSEMBLY EXPERIMENT</small>
+<h1 id="name">Cabin fan</h1>
+<label>Equipment <select id="profile"></select></label>
+<div id="status"></div>
+<section>
+  <small id="layer"></small>
+  <div id="hardware"></div>
+  <p id="message" role="status"></p>
+  <div id="actions"></div>
+</section>
+<p id="kit"></p>
+<button id="inspect">Inspect and record</button>
+<details id="journal">
+  <summary>Field journal</summary>
+  <p>Compare what different machines do. Which parts might they share?</p>
+  <div id="entries"></div>
+  <button id="clear">Clear trial journal</button>
+</details>
+<details>
+  <summary>Test controls · simulate tool rewards</summary>
+  <p>Tools and observations travel with you. Resetting equipment keeps both.</p>
+  <div id="rewards"></div>
+  <button id="reset">Reset this fixture</button>
+</details>
+</main>
+<script type="module" src="demo.mjs"></script>
+</html>

@@ -1,0 +1,48 @@
+{
+  "starter": ["phillips", "flathead"],
+  "tools": {
+    "phillips": ["cross"],
+    "flathead": ["slot"],
+    "torx": ["T15", "T20"],
+    "hex": ["hex4", "hex5"],
+    "socket": ["socket8", "socket10"],
+    "heavyHex": ["hex12"]
+  },
+  "toolNames": {
+    "phillips": "Phillips screwdriver",
+    "flathead": "Flathead screwdriver",
+    "torx": "Torx set (T15, T20)",
+    "hex": "Hex key set (4, 5 mm)",
+    "socket": "Socket set (8, 10 mm)",
+    "heavyHex": "Industrial key (12 mm)"
+  },
+  "labels": {
+    "cross": "Phillips screwdriver",
+    "slot": "Flathead screwdriver",
+    "T15": "Torx driver · T15",
+    "T20": "Torx driver · T20",
+    "hex4": "Hex key · 4 mm",
+    "hex5": "Hex key · 5 mm",
+    "hex12": "Hex key · 12 mm",
+    "socket8": "Socket · 8 mm",
+    "socket10": "Socket · 10 mm"
+  },
+  "profiles": {
+    "basic": {
+      "screws": {"top": "cross", "bottom": "slot"},
+      "bolts": {"left": "cross", "right": "cross"}
+    },
+    "specialist": {
+      "screws": {"top": "T15", "bottom": "T20"},
+      "bolts": {"left": "hex5", "right": "socket8"}
+    },
+    "mixed": {
+      "screws": {"top": "cross", "bottom": "slot"},
+      "bolts": {"left": "cross", "right": "hex4"}
+    },
+    "industrial": {
+      "screws": {"top": "socket8", "bottom": "socket10"},
+      "bolts": {"left": "hex5", "right": "hex12"}
+    }
+  }
+}
