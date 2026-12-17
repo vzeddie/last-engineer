@@ -7,6 +7,7 @@
 - Connected four animated rooms. Salvaging a door lead changes which routes are open. Donor outages are visible through descriptive feedback.
 - Prototyped starter and specialist fasteners in a separate trial. The headless Godot comparison covers fastener labels and tool access. A browser/Godot production comparison remains open.
 - Added model and Chromium regression tests, including a touch playthrough, mid-repair reload and a save migration for the hands-on voyage.
+- Added Chapter Two on the same ship: a second fault (corroded return lead) that mimics a weak motor, a usable voltmeter with idle and loaded readings, a flathead that grants a donor-free repair, a refrigerated crate with a payout that depends on fridge uptime, and assisted whole-panel turns after the first panel.
 
 ## Next milestones
 
@@ -23,7 +24,8 @@ Do not invent a new game concept or implement everything in one change. Core mec
 
 - How much repetition can be compressed while keeping individual fasteners and wires meaningful? Would targeted assistance give players more room to think?
 - What should donor outages and live-service mistakes cost after the first voyage? The current time and ratings are playtest tuning.
-- Which later tools should appear first, and when should the existing voltmeter purchase become a usable diagnostic tool?
+- Which later tools should appear first? Does the voltmeter's two-probe flow read clearly on touch, and should probes clip to the motor terminals of an empty mount?
+- Does Chapter Two's red herring feel fair? Watch whether players bench-test the motor, try a donor motor or reach for the meter first.
 - How much fidelity should motor/load behavior and the ship clock gain before they help the player reason about repairs?
 - Do measured Godot authoring and Windows benefits justify a port? What art scale and asset pipeline will the chosen runtime need?
 

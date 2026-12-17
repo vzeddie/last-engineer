@@ -128,5 +128,12 @@ function drive(host) {
     html+=`<button class="anchor socket" style="${at(x,y,76,76)}" data-drop="${end}:${port}" aria-label="${end==='from'?'Supply':'Motor'} ${symbol(port)}"></button>
       <b class="anchor polarity" style="${at(x,y+(port==='plus'?-51:51),44,38)}">${symbol(port)}</b>`;
   }
-  return html+links.map(a=>a[0]).join('')+links.map(a=>a[1]).join('');
+  const probes=(s.probes||[]).map((point,i)=>{
+    const [end,port]=point.split(':');
+    if(end==='to' && !motor) return '';
+    const [x,y]=socket(end,port);
+    return `<b class="anchor probe ${i?'black':'red'}" style="${at(x+36,y-36,44,44)}" role="img"
+      aria-label="${i?'Black':'Red'} probe on ${M.points[point]}">${i?'−':'+'}</b>`;
+  }).join('');
+  return html+links.map(a=>a[0]).join('')+links.map(a=>a[1]).join('')+probes;
 }

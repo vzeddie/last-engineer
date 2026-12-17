@@ -35,6 +35,67 @@ function createChapter(base) {
   const trays=id=>id==='bench'?'bench tray':'tray:'+id;
   const requireThat=(ok,why)=>{ if(!ok) throw Error(why); };
   const motorAt=(s,host)=>base.children(s,host).find(id=>D[id].kind==='motor');
+  // Mirrors the reference solver's copper and fixture tables so meter readings agree with it.
+  const ohmsPerMetre={16:.01317,18:.02095,22:.05296}, leadAmps={16:10,18:7,22:3};
+  const leadOhms=(s,id)=>ohmsPerMetre[D[id].gauge]*D[id].length+(s.parts[id].ohms||0);
+  const prices={voltmeter:80,flat:30};
+  const points={'from:plus':'bus +','from:minus':'bus −','to:plus':'motor +','to:minus':'motor −'};
+  // Chapter Two: the fault strikes 40 min out, 200 min of flight remain after a restart,
+  // and the crate tolerates 90 min without refrigeration. Playtest tuning.
+  const leg={fault:40,rest:200,budget:90,pay:300,thawed:120};
+  const circuit=(s,host)=>Object.entries(s.edges).filter(([,e])=>e.host===host && e.to && e.from && e.terminal);
+  // The reference solver plus per-instance contact resistance on the pump leads.
+  function evaluate(s) {
+    const r=base.evaluate(s);
+    const extra=circuit(s,'pump').reduce((sum,[id])=>sum+(s.parts[id].ohms||0),0);
+    if(!r.ok || !extra) return r;
+    const d=D[motorAt(s,'pump')], V=r.voltage-r.current*extra, q=V/d.v;
+    if(d.torque*q<D.pump.torque) return {ok:false,message:'Drive torque is inadequate under load.'};
+    if(d.rpm*q<D.pump.rpm) return {ok:false,message:'The pump turns too slowly to sustain circulation.'};
+    return {...r,voltage:V,rpm:d.rpm*q,torque:d.torque*q};
+  }
+  // Current during a protected pulse, with the solver's approximation. Zero when the
+  // path is open, the winding is dead or protection would trip.
+  function load(s,host) {
+    const m=motorAt(s,host), es=circuit(s,host).filter(([,e])=>e.to===m);
+    if(!m || D[m].bad || es.length!==2 || new Set(es.map(([,e])=>e.from)).size!==2 ||
+       new Set(es.map(([,e])=>e.terminal)).size!==2) return 0;
+    const supply=D[host].voltage||12, I=D[m].a*supply/D[m].v;
+    return I>(D[host].limit||5) || es.some(([id])=>I>leadAmps[D[id].gauge])?0:I;
+  }
+  // Red minus black. Under load each lead drops I·R between its bus socket and motor terminal.
+  function reading(s,host,[red,black],loaded) {
+    const I=loaded?load(s,host):0;
+    const bus=port=>port==='plus' && (loaded || powerState(s,host)==='live')?(D[host].voltage||12):0;
+    const node=point=>{
+      const [side,port]=point.split(':');
+      if(side==='from') return bus(port);
+      const hit=circuit(s,host).find(([,e])=>e.to===motorAt(s,host) && e.terminal===port);
+      if(!hit) return null;
+      const drop=I*leadOhms(s,hit[0]);
+      return hit[1].from==='plus'?bus('plus')-drop:drop;
+    };
+    const a=node(red), b=node(black);
+    if(a===null || b===null) return 'No contact · floating';
+    const v=Math.abs(a-b)<.005?0:a-b;
+    return v.toFixed(2)+' V';
+  }
+  function logMeter(s,host,probes,value,loaded) {
+    const key='Meter '+points[probes[0]]+' → '+points[probes[1]]+(loaded?' · pulse':' · idle');
+    if(s.facts.findLast(f=>f.id===host && f.key===key)?.value===value) return;
+    s.facts.push({id:host,key,cat:'Electrical',source:'Voltmeter',value,time:s.time,...base.origin(host)});
+  }
+  function facts(s,id) {
+    const f=base.facts(s,id);
+    if(s.chapter===2 && id==='pump' && motorAt(s,id) && !D[motorAt(s,id)].bad)
+      f[0].value='Motor housing warm. No scorching, no burnt smell. Shaft turns by hand.';
+    const p=s.parts[id];
+    if(D[id].kind==='wire' && p.ohms!==undefined && !s.edges[id]?.terminal) {
+      f.push({cat:'Condition',key:'Motor-end contact',source:'Visual',
+        value:p.ohms>.1?'Green-white crust on the contact face.':'Scraped back to bright metal.'});
+    }
+    return f;
+  }
   const hardware={};
   for(const [id,d] of Object.entries(D)) {
     if(!d.slots) continue;
@@ -84,7 +145,7 @@ function createChapter(base) {
     if(!D[id] || !accessible(s,id)) return;
     // A tray part can be inspected alongside its host. Only catalog work
     // reveals ratings. Workshop gauges provide measurements at the bench.
-    for(const f of base.facts(s,id)) {
+    for(const f of facts(s,id)) {
       if(f.key==='Bore sizes') f.source='Stamped on adapter';
       if(f.source==='Fit gauge' && s.parts[id].loc!=='bench tray') continue;
       const prev=s.facts.findLast(e=>e.id===id && e.key===f.key && e.source===f.source);
@@ -154,15 +215,54 @@ function createChapter(base) {
       lead.loc=trays('door');
       return 'Lead on the door tray. The door stays '+(s.doorOpen?'open.':'closed.');
     }
-    if(type==='travel' || type==='rest' || type==='voyage' || type==='buy' || type==='move' ||
+    if(type==='buy') {
+      const item=a.item||'voltmeter';
+      requireThat(s.docked && prices[item] && !s.tools.includes(item),'Purchase unavailable.');
+      requireThat(s.credits>=prices[item],'Not enough credits.');
+      s.credits-=prices[item];
+      s.tools.push(item);
+      return (item==='flat'?'Flathead screwdriver':'Portable voltmeter')+' purchased.';
+    }
+    if(type==='depart') {
+      requireThat(s.docked && !s.chapter,'There’s no contract to take.');
+      const lead=Object.keys(s.edges).find(k=>s.edges[k].host==='pump' && s.edges[k].from==='minus' && s.edges[k].to);
+      requireThat(lead,'The drive isn’t wired for a voyage.');
+      s.cargo={warm:donorOffline(s,'fridge')?leg.fault:0};
+      s.chapter=2;
+      s.docked=false;
+      s.running=false;
+      s.practiced=true;
+      // The return lead's motor-end contact corroded. Its resistance travels with the lead.
+      s.parts[lead].ohms=.8;
+      s.time+=leg.fault;
+      s.lastFailure='Drive torque is inadequate under load.';
+      return 'Forty minutes out of Halden, the engine labours, coughs and stops.';
+    }
+    if(type==='voyage' && s.chapter===2) {
+      requireThat(s.running && !s.docked,'Propulsion is unavailable.');
+      const warm=s.cargo.warm+(donorOffline(s,'fridge')?leg.rest:0);
+      const cold=warm<=leg.budget, pay=cold?leg.pay:leg.thawed;
+      s.time+=leg.rest;
+      s.docked=true;
+      s.credits+=pay;
+      return cold?'Meridian docks at Halden. Seed stock delivered frozen: +'+pay+' credits.':
+        'Meridian docks at Halden. The seed stock thawed on the way. They pay for the crate: +'+pay+' credits.';
+    }
+    if(type==='travel' || type==='rest' || type==='voyage' || type==='move' ||
        type==='test' || type==='assess') return base.act(s,a);
     if(type==='start') {
+      requireThat(s.room==='Engineering','I need the engine controls in Engineering.');
+      if(s.running) {
+        s.running=false;
+        return 'Engine stopped.';
+      }
       requireThat(!s.trips.engine,'The engine breaker needs a reset.');
       requireThat(!s.isolated.engine,'The engine isolator is still off.');
-      const stopped=s.running;
-      const message=act('start');
-      s.lastFailure=stopped || s.running ? null : message;
-      return message;
+      const result=evaluate(s);
+      s.time+=3;
+      s.running=result.ok;
+      s.lastFailure=result.ok?null:result.message;
+      return result.message;
     }
     requireThat(host==='bench'?s.room==='Workshop':c && base.accessible(s,host),'I can’t reach that from here.');
     if(type==='transfer') {
@@ -172,6 +272,14 @@ function createChapter(base) {
       p.loc=dest;
       s.time++;
       return dest==='pouch'?'Packed in pouch.':'Placed on tray.';
+    }
+    if(type==='clean') {
+      requireThat(host==='bench' && p?.loc==='bench tray' && D[id].kind==='wire','I need the lead on the bench.');
+      requireThat(s.tools.includes('flat'),'I need a flat blade to scrape a contact.');
+      requireThat(p.ohms>.1,'Those contacts are already bright.');
+      p.ohms=.05;
+      s.time+=12;
+      return 'Scraped the motor-end contact back to bright metal · 12 min.';
     }
     requireThat(c,'No service housing here.');
     const source=sourceOf(host);
@@ -184,7 +292,31 @@ function createChapter(base) {
       return 'Breaker reset after cooling · 6 min. Supply isolated.';
     }
     const running=source==='engine' && s.running;
-    requireThat(!running || type==='turn','I need to stop the spinning engine first.');
+    requireThat(!running || type==='turn' || type==='turnAll','I need to stop the spinning engine first.');
+    if(type==='turnAll') {
+      // Assistance repeats the same individual turns, risks and minutes. It stops at a trip.
+      requireThat(s.practiced,'I’ll do the first panel one screw at a time.');
+      const group=a.group, states=group==='cover'?c.screws:s.mounts[host]||[];
+      const loosen=states.some(Boolean);
+      const todo=states.flatMap((tight,i)=>tight===loosen?[i]:[]);
+      requireThat(todo.length,'Nothing to turn.');
+      let result;
+      for(const index of todo) {
+        result=apply(s,{type:'turn',host,group,index,driver:a.driver});
+        if(s.trips[source]) break;
+      }
+      return result;
+    }
+    if(type==='probe') {
+      requireThat(s.tools.includes('voltmeter'),'I don’t own a meter yet.');
+      const probes=a.probes||[];
+      requireThat(probes.length===2 && probes[0]!==probes[1] && probes.every(p=>points[p]) &&
+        (motorAt(s,host) || probes.every(p=>p.startsWith('from'))) && c.open && host!=='engine','I need two exposed contacts.');
+      const value=reading(s,host,probes,false);
+      s.time++;
+      logMeter(s,host,probes,value,false);
+      return 'Meter '+points[probes[0]]+' → '+points[probes[1]]+': '+value+' · no load.';
+    }
     if(type==='isolate') {
       requireThat(!s.trips[source],'The breaker needs a reset.');
       s.isolated[source]=!s.isolated[source];
@@ -202,17 +334,30 @@ function createChapter(base) {
         cover.open=false;
         cover.screws.fill(true);
       }
-      const result=base.evaluate(test);
+      const result=evaluate(test);
       s.time++;
       s.lastFailure=result.ok?null:result.message;
-      const reading=result.ok?'Flow steady · '+Math.round(result.rpm)+' RPM under load.':result.message;
+      let outcome=result.ok?'Flow steady · '+Math.round(result.rpm)+' RPM under load.':result.message;
       const motor=motorAt(s,host);
-      const value=(motor?D[motor].name:'Empty mount')+' · '+reading;
+      const value=(motor?D[motor].name:'Empty mount')+' · '+outcome;
       const key='Last pump test';
       if(s.facts.findLast(f=>f.id===host && f.key===key)?.value!==value) {
         s.facts.push({id:host,key,cat:'Mechanical',source:'Protected pulse',value,time:s.time,...base.origin(host)});
       }
-      return reading;
+      // A bad joint dissipates I²R. Only a current-carrying lead can warm up.
+      const hot=load(s,host)?circuit(s,host).filter(([id])=>s.parts[id].ohms>.1).map(([id])=>id):[];
+      for(const id of hot) {
+        if(!s.facts.some(f=>f.id===id && f.key==='After a pulse'))
+          s.facts.push({id,key:'After a pulse',cat:'Condition',source:'Touch',value:'Plug at the motor end is warm.',time:s.time,...base.origin(id)});
+      }
+      if(hot.length) outcome+=' A faint smell of warm plastic.';
+      const probes=a.probes;
+      if(probes?.length===2 && s.tools.includes('voltmeter') && probes.every(p=>points[p])) {
+        const value=reading(s,host,probes,true);
+        logMeter(s,host,probes,value,true);
+        outcome+=' Meter '+points[probes[0]]+' → '+points[probes[1]]+': '+value+'.';
+      }
+      return outcome;
     }
     if(type==='turn') {
       const group=a.group;
@@ -227,6 +372,7 @@ function createChapter(base) {
         const result=act('screw',host,{index});
         if(running) return trip(s,host,'Panel interlock cut propulsion.');
         if(c.screws.every(tight=>!tight)) c.seated=false;
+        if(c.screws.every(tight=>!tight)) s.practiced=true;
         return result;
       }
       if(host==='pump') s.lastFailure=null;
@@ -285,7 +431,10 @@ function createChapter(base) {
   function execute(state,action) {
     const next=structuredClone(state);
     const message=apply(next,action);
+    // Seed stock warms for every minute of flight the refrigerator spends offline.
+    if(next.cargo && !state.docked && donorOffline(state,'fridge')) next.cargo.warm+=next.time-state.time;
     return {state:next,message};
   }
-  return {...base,fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute};
+  return {...base,fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
+    evaluate,facts,reading,points,prices,leg};
 }

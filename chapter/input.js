@@ -179,6 +179,7 @@ function begin(e) {
   if(!el || gesture || e.button!==0 || !e.isPrimary) return;
   e.preventDefault();
   handledPress=true;
+  if(s.driver==='voltmeter' && el.matches('.plug.seated')) return probeAt(targetFor(el));
   el.setPointerCapture(e.pointerId);
   gesture={el,x:e.clientX,y:e.clientY,pointer:e.pointerId};
   if(el.dataset.turn) turn(el);

@@ -38,3 +38,39 @@ The first kit has one Phillips driver. Both cover and mount screws are captive. 
 The purifier motor spins at 3000 RPM but provides only 0.08 N·m against a requirement of 0.16 N·m. Its brass 4 ↔ 5 mm adapter can be taken independently. The cabin fan drive fits directly. The refrigerator cooling drive has a 4 mm shaft and a 24 V nameplate. At 12 V the simplified solver leaves enough speed and torque for the pump with the adapter. Taking both components costs two galley services. The original purifier solution remains playable in Classic.
 
 The browser suite plays through delivery on desktop and emulated touch Chromium, covering both donor routes, a partially disassembled reload, early release, sound generation and muting. It also checks separate saves, notebook persistence and observation filtering. Physical phone ergonomics, audio quality, Safari and Firefox need human playtesting.
+
+# Chapter Two: Cold Chain
+
+Chapter Two tests whether the rules from Chapter One support a second fault that needs a hypothesis, a useful test and a tradeoff instead of a procedure. It reuses the same four rooms and the ship exactly as the player left it.
+
+## Opening
+
+After delivery the dock offers a portable voltmeter (80 cr), a flathead screwdriver (30 cr) and a contract to carry frozen seed stock to Halden. The crate rides in the galley refrigerator and tolerates 90 minutes of flight with the fridge offline. The dock line and the engineer both say whether the fridge is running. Players who took the fridge drive in Chapter One can restore the fridge before departing. Time spent docked doesn't warm the crate.
+
+Forty minutes out, the engine bogs down with the same message the weak purifier motor produced in Chapter One. The pump now reports a warm motor with no scorching or burnt smell. The obvious hypothesis, a worn motor, is wrong. The motor passes every bench test.
+
+## Evidence
+
+- **Voltmeter.** In an open drive the player clips a red and a black probe onto any two bus sockets or seated plugs. An idle reading shows the bus voltage, or zero when isolated, and no drop along any lead, because no current flows. With the probes left on, **Test pulse** records a loaded reading. Each reading is kept on the drive's sheet by probe pair and condition.
+- **Heat and smell.** A pulse through the bad joint adds "a faint smell of warm plastic" and records a warm plug on the affected lead.
+- **Sight.** The corroded contact face is visible only once its motor-end plug is unplugged.
+
+## Fixes and costs
+
+| Route | Cost |
+| --- | --- |
+| Scrape the contact with the flathead at the bench | 12 min plus the walk. Needs the 30 cr tool. |
+| Purifier return lead (18 AWG) | Clean water offline. |
+| Door control lead (18 AWG) | Shortcut, if the door is closed. |
+| Fridge lead (16 AWG) | Fridge offline. The crate warms for every remaining minute of flight. |
+| Cabin fan lead (22 AWG) | Fails. The drive current exceeds the thin lead's limit. |
+
+Delivery pays 300 cr when the crate's cumulative warm time is at most 90 minutes and 120 cr otherwise. Warm time accrues for each simulated minute that starts with the fridge offline during the flight, including the remaining 200-minute leg after a restart.
+
+### Chapter Two spoilers and tuning
+
+The corroded lead is whichever lead joins the pump's negative bus socket at departure, normally the black engine lead. It gains 0.8 Ω of contact resistance as part of that lead instance, which follows the lead if it is moved. A scraped contact keeps 0.05 Ω. Under the pulse the meter shows about 3.2 V lost from bus − to motor − with the fan motor, and about 0.04 V on the positive lead. Both Chapter One drives fail under the fault and run after any of the working fixes. The values are playtest tuning for the fictional ship.
+
+### Less repetition after the first panel
+
+After one cover has been loosened by hand, the tool bar offers **Loosen/Tighten all** for the panel or mount screws. It performs the same individual turns with the same minute cost and live-power checks, and stops at the first trip.

@@ -55,6 +55,7 @@ function perform(a) {
 }
 
 function enter(id) {
+  if(id!==u.focus) s.probes=[];
   u.focus=id;
   u.selected=id;
   u.mode='menu';
@@ -79,6 +80,15 @@ function serviceScene() {
   for(const id of drivers) {
     tools.innerHTML+=B(M.drivers[id].name,'driver:'+id,
       'class="driver" aria-pressed="'+(s.driver===id)+'"');
+  }
+  if(s.tools.includes('voltmeter') && c.open && host!=='engine') tools.innerHTML+=B('Voltmeter','driver:voltmeter',
+    'class="driver meter" aria-pressed="'+(s.driver==='voltmeter')+'"');
+  // After one panel by hand, offer the same turns in one go. Same minutes, same risks.
+  const group=!c.open?'cover':host!=='engine' && M.motorAt(s,host)?'mount':null;
+  if(s.practiced && group && M.drivers[s.driver]) {
+    const set=group==='cover'?c.screws:s.mounts[host];
+    const loosen=set.some(Boolean), n=set.filter(t=>t===loosen).length;
+    tools.innerHTML+=B((loosen?'Loosen':'Tighten')+' all '+(group==='cover'?'panel':'mount')+' screws · '+n+' min','turnAll:'+group,'class="small"');
   }
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
@@ -126,6 +136,7 @@ function workbench() {
     <div class="instrument">
       <small>IDENTIFICATION</small>
       ${B('Check catalog','assess',id?'':'disabled')}
+      ${id && D[id].kind==='wire' && s.tools.includes('flat')?B('Scrape contact · 12 min','clean'):''}
     </div></div>`;
   if(!u.cue) say('Drop a part on the fixture. Pin its sheet and select another to compare.');
 }
@@ -171,17 +182,35 @@ function context() {
     save();
   };
 }
+const toolNames={voltmeter:'Portable voltmeter',flat:'Flathead screwdriver'};
+function dock() {
+  const shop=Object.entries(M.prices).map(([item,cost])=>s.tools.includes(item)?'<span>'+toolNames[item]+' ✓</span>':
+    B('Buy '+toolNames[item].toLowerCase()+' · '+cost+' cr','buy:'+item,s.credits<cost?'disabled':'')).join(' ');
+  const contract=s.chapter?'':'<span>Halden contract: frozen seed stock, carried in the galley fridge. '+
+    (M.donorOffline(s,'fridge')?'<b>The fridge is offline.</b>':'Fridge running.')+'</span>'+B('Take contract · depart','depart','class="primary"');
+  return '<strong>'+(s.chapter===2?'Seed stock delivered':'Cargo delivered')+' · '+s.credits+' cr</strong> '+shop+contract;
+}
+// The meter's two probes clip onto bus sockets or seated plugs. The second probe takes a reading.
+function probeAt(point) {
+  const probes=(s.probes||[]).length===1?[...s.probes]:[];
+  if(!point || probes[0]===point) return;
+  probes.push(point);
+  s.probes=probes;
+  if(probes.length===2) return perform({type:'probe',host:u.focus,probes});
+  say('Red probe on '+M.points[point]+'. Now the black one.');
+  render();
+}
 function render() {
   const host=u.focus;
   document.querySelector('main').classList.toggle('servicing',!!host);
   $('nav').innerHTML=host?B('‹ '+(host==='pump'?'Main engine':s.room),'back')+'<strong>'+name(host)+'</strong>':
     M.rooms.map(r=>`<button data-room="${r}" class="${s.room===r?'active':''}">${r}</button>`).join('');
-  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':'Flight time '+Math.floor(s.time/60)+'h '+s.time%60+'m';
+  $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
+  const crate=s.cargo && !s.docked?' · Crate '+(s.cargo.warm?'warming '+Math.min(s.cargo.warm,M.leg.budget)+'/'+M.leg.budget+' min':'cold'):'';
+  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':'Flight time '+Math.floor(s.time/60)+'h '+s.time%60+'m'+crate;
   $('tools').replaceChildren();
-  if(!host && (s.running || s.docked)) {
-    $('milestone').innerHTML=s.docked?'<strong>Cargo delivered · '+s.credits+' cr</strong> '+
-      (s.tools.includes('voltmeter')?'Voltmeter acquired':B('Buy voltmeter · 80 cr','buy')):B('Continue voyage','voyage','class="primary"');
-  } else $('milestone').replaceChildren();
+  if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"');
+  else $('milestone').replaceChildren();
   scene();
   storage();
   if(s.covers[host]?.open && s.coupling[host]) M.observe(s,s.coupling[host]);
@@ -210,7 +239,9 @@ function run(action) {
     case 'driver':
       s.driver=s.driver===value?null:value;
       u.held=null;
-      say(s.driver?'Hold each screw until it clicks.':'Driver put away.');
+      if(value==='voltmeter') s.probes=[];
+      say(s.driver==='voltmeter'?'Touch the red probe to one contact, then the black probe to another.':
+        s.driver?'Hold each screw until it clicks.':'Tool put away.');
       sound('snap');
       break;
     case 'pin': s.pin=s.pin===value?null:value; say(s.pin?'Reference pinned.':'Reference removed.'); break;
@@ -219,7 +250,12 @@ function run(action) {
     case 'test': return perform({type,id:u.fixture,voltage:Number(value)});
     case 'assess': return perform({type,id:u.fixture});
     case 'move': return perform({type,id:host});
-    case 'pulse': case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage': case 'buy':
+    case 'buy': return perform({type,item:value});
+    case 'depart': return perform({type});
+    case 'clean': return perform({type,host:'bench',id:u.fixture});
+    case 'turnAll': return perform({type,host,group:value,driver:s.driver});
+    case 'pulse': return perform({type,host,probes:s.probes?.length===2?s.probes:undefined});
+    case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage':
       return perform({type,host});
   }
   render();
@@ -234,6 +270,8 @@ document.addEventListener('click',e=>{
     return enter(obj==='tester'?'bench':obj);
   }
   if(action) return run(action);
+  if(s.driver==='voltmeter' && u.focus && (el.matches('.plug.seated') || /^(from|to):/.test(el.dataset.drop||'')))
+    return probeAt(targetFor(el));
   if(module) {
     if(module==='pump' && u.selected===module) return enter(module);
     u.selected=module;

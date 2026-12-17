@@ -146,3 +146,10 @@ main:not(.servicing) #scene {position:relative}
 }
 .plate .hot i {outline:2px solid #ffbb5c;filter:drop-shadow(0 0 5px #ff95148c)}
 .plate .hot::after {position:absolute;right:-5%;top:1%;content:'ϟ';font:bold 1.2em monospace;color:#ffd789;background:#452d20;border:1px solid #ffa149;border-radius:4px;padding:0 .15em}
+.meter:before {content:'⎓'}
+.plate .probe {pointer-events:none;z-index:7;border-radius:50% 50% 50% 0;font:bold 3cqw/1 ui-monospace,monospace;
+  color:#fff;border:2px solid #f3e6c8;box-shadow:0 3px 6px #000a}
+.probe.red {background:#d9483a}
+.probe.black {background:#1c2229}
+#milestone {flex-wrap:wrap}
+#milestone b {color:#ffd08a}

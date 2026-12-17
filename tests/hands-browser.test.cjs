@@ -117,7 +117,7 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await act('start');
   assert.equal((await state()).running,true);
   await act('voyage');
-  await act('buy');
+  await act('buy:voltmeter');
   assert.equal((await state()).credits,160);
   assert.equal(await p.evaluate(()=>localStorage.getItem('meridian06')),null);
 });
@@ -241,4 +241,59 @@ test('starter clues and personal notes survive reload without changing the class
   assert.equal(await p.inputValue('#notes'),'Check filter');
   assert.equal((await state()).time,time);
   assert.equal(await p.evaluate(()=>localStorage.getItem('meridian06')),'untouched');
+});
+
+// Chapter One by the cabin fan, played on the model, leaves a docked save to start from.
+function dockedSave() {
+  const vm=require('node:vm');
+  const sandbox={module:{},structuredClone};
+  vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],sandbox);
+  const M=vm.runInNewContext(readFileSync(resolve(cwd,'chapter/model.js'),'utf8')+'\ncreateChapter(module.exports)',sandbox);
+  let s=M.fresh();
+  const d=(type,host,o={})=>{s=M.execute(s,{type,host,...o}).state;};
+  const all=(h,g)=>M.hardware[h][g].forEach((_,index)=>d('turn',h,{group:g,index,driver:'ph2'}));
+  const open=h=>{if(h!=='pump') d('isolate',h); all(h,'cover'); d('open',h);};
+  const unplug=(h,id)=>d('end',h,{id,end:'to',port:null});
+  open('engine'); open('pump'); unplug('pump','ep'); unplug('pump','en'); all('pump','mount'); d('lift','pump',{id:'old'});
+  d('travel',null,{room:'Quarters'}); open('fan'); unplug('fan','ap'); unplug('fan','an'); all('fan','mount');
+  d('lift','fan',{id:'air',dest:'pouch'}); d('travel',null,{room:'Workshop'}); d('travel',null,{room:'Engineering'});
+  d('install','pump',{id:'air'}); all('pump','mount');
+  d('end','pump',{id:'ep',end:'to',port:'plus'}); d('end','pump',{id:'en',end:'to',port:'minus'});
+  d('close','pump'); all('pump','cover'); d('close','engine'); all('engine','cover'); d('isolate','engine');
+  d('start'); d('voyage');
+  return JSON.stringify(s);
+}
+
+test('chapter two: buy the meter, take the contract, find the lossy lead under a pulse, reload with probes on',async t=>{
+  const {p,click,act,state}=await open(t);
+  await p.evaluate(save=>localStorage.setItem('meridian.hands.v1',save),dockedSave());
+  await p.reload();
+  assert.match(await p.innerText('#milestone'),/Fridge running/);
+  await act('buy:voltmeter');
+  await act('depart');
+  assert.match(await p.innerText('#chapterTag'),/COLD CHAIN/);
+  assert.match(await p.innerText('#clock'),/Crate cold/);
+  assert.match(await p.innerText('#lessonBody'),/wear out overnight/);
+  await click('[data-obj=engine]');
+  await act('isolate');
+  await act('driver:ph2');
+  await act('turnAll:cover');
+  await click('.hatch');
+  await click('[data-module=pump]');
+  assert.match(await p.innerText('#cue'),/No scorching/);
+  await act('pump');
+  await act('turnAll:cover');
+  await click('.hatch');
+  await act('driver:voltmeter');
+  await click('.plug.seated[data-piece=en][data-end=from]');
+  assert.equal(await p.locator('.probe.red').count(),1);
+  await click('.plug.seated[data-piece=en][data-end=to]');
+  assert.match(await p.innerText('#cue'),/0\.00 V · no load/);
+  await act('pulse');
+  assert.match(await p.innerText('#cue'),/warm plastic.*3\.\d\d V/);
+  assert.match(await p.innerText('#lessonBody'),/resistor, not a wire/);
+  await p.reload();
+  assert.equal(await p.locator('.probe').count(),2);
+  assert.match(await p.innerText('#context'),/Meter bus − → motor − · pulse/);
+  assert.equal((await state()).cargo.warm,0);
 });
