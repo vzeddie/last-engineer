@@ -42,7 +42,9 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   const untouched = await snapshot();
   const mobileWidth = await width();
   assert.ok(mobileWidth <= 390);
-  assert.equal(await page.innerText('#lessonTitle'), 'First watch');
+  assert.equal(await page.isVisible('#lessonTitle'), false);
+  assert.match(await page.innerText('#lessonBody'), /hum.*whine.*spare engine/);
+  assert.doesNotMatch(await page.innerText('#lessonBody'), /pump|motor|select|click/i);
   await page.click('#nextLesson');
   assert.equal(await page.innerText('#lessonTitle'), 'Getting around');
   await page.selectOption('#topics', 'wire');
@@ -68,7 +70,7 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await page.click('#roomZoom');
   await page.locator('[data-obj=engine]').press('Enter');
   assert.equal(await width(),mobileWidth);
-  assert.equal(await page.innerText('#lessonTitle'), 'Inspect equipment');
+  assert.match(await page.innerText('#lessonBody'), /I’ll have to examine/);
   assert.match(await page.innerText('.autoSheet'), /propulsion stopped/);
   assert.equal(await page.locator('[data-action=inspect]').count(), 0);
   const discoveries = () => page.evaluate(() => JSON.parse(localStorage.meridian06).facts);
@@ -80,9 +82,9 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await page.click('[data-obj=purifier]');
   assert.match(await page.innerText('.autoSheet'), /Closed service housing/);
   await page.click('[data-action=enter]');
-  assert.equal(await page.innerText('#lessonTitle'),'Open a cover');
+  assert.match(await page.innerText('#lessonBody'), /loosened.*lift the cover/);
   await page.click('[data-action=assistOpen]');
-  assert.equal(await page.innerText('#lessonTitle'),'Free a part');
+  assert.match(await page.innerText('#lessonBody'), /disconnect each lead/);
   assert.match(await page.innerText('.autoSheet'), /Cover open/);
   await page.click('[data-action=assistClose]');
   assert.match(await page.innerText('.autoSheet'), /Closed service housing/);
@@ -116,6 +118,7 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await click('Quarters');
   assert.match(await page.innerText('#cue'), /Workshop → Engineering → Galley → Quarters · 6 min/);
   await click('Door controls');
+  assert.match(await page.innerText('#lessonBody'), /long walk to bed/);
   await click('Reconnect lead');
   await click('Workshop');
   assert.match(await page.innerText('#cue'), /Quarters → Workshop · 2 min/);

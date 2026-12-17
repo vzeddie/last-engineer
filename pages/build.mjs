@@ -15,6 +15,8 @@ const menu = read('pages/menu.html')
 // Keep the reference file playable. Replace just the room and selection hooks in the build.
 const voyage = read('index.html')
   .replace(/<div id="nav".*?<\/div>/, () => read('pages/guide.html'))
+  .replace("cue:'The engine shudders. Its familiar hum fades into silence.'",
+    "cue:s.docked?'Cargo delivered.':s.running?'The engine hums steadily.':s.time?'Propulsion offline.':'The engine shudders, then falls silent.'")
   .replace('const def={', "const def={doorLead:{name:'Door control lead',kind:'wire',room:'Workshop',initial:'doorControl',gauge:18,length:0.8,color:'#efb454'},")
   .replace('loc:d.parent||d.room', 'loc:d.initial||d.parent||d.room')
   .replace("if(d.kind==='wire'){let host=d.parent", "if(d.kind==='wire'&&d.parent){let host=d.parent")

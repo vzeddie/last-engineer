@@ -17,14 +17,14 @@ module.exports = async function playVoyage(page, hosted = false) {
   await actions('assistOpen');
   await object('pump');
   if (hosted) {
-    assert.equal(await page.innerText('#lessonTitle'), 'Compare parts');
+    assert.match(await page.innerText('#lessonBody'), /I’ll pin.*speed and torque/);
     assert.match(await page.innerText('#context table'), /1800 RPM/);
     await actions('pin', 'enter', 'assistOpen');
   } else {
     await actions('inspect', 'pin', 'menu', 'enter', 'assistOpen');
   }
   await object('old');
-  if (hosted) assert.equal(await page.innerText('#lessonTitle'), 'Free a part');
+  if (hosted) assert.match(await page.innerText('#lessonBody'), /disassembly assist/);
   await actions('remove', 'back', 'back');
   await room('Quarters');
   await object('fan');
@@ -63,9 +63,13 @@ module.exports = async function playVoyage(page, hosted = false) {
   await actions('assistClose', 'back', 'assistClose', 'back');
   await object('engine');
   await actions('start');
-  if (hosted) assert.equal(await page.innerText('#lessonTitle'), 'Complete delivery');
+  if (hosted) assert.match(await page.innerText('#lessonBody'), /that hum again/);
   await actions('voyage', 'buy');
   await page.reload();
+  if (hosted) {
+    assert.match(await page.innerText('#lessonBody'), /new voltmeter/);
+    assert.doesNotMatch(await page.innerText('#cue'), /shudders/);
+  }
   assert.match(await page.innerText('#clock'), /Docked · 160 cr/);
   page.once('dialog', dialog => dialog.accept());
   if (hosted) await page.click('button[aria-haspopup="dialog"]');
