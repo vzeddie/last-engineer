@@ -38,7 +38,7 @@ The built site still draws its catalog and DC solver from the v0.6 inline script
 
 ### Chapter Two
 
-`depart` moves a docked Chapter One save into Chapter Two in place. The save gains `chapter`, `cargo.warm`, `practiced` and an `ohms` contact resistance on one lead instance. Older version 2 saves read as Chapter One. The chapter's `evaluate` wraps the reference solver and subtracts the extra I·R drop. The meter computes node voltages from the same approximate current and the reference copper table, which is copied into the chapter model. `execute` accrues cargo warm time from the pre-action fridge state. `turnAll` runs the existing `turn` transition per screw inside one transaction.
+`depart` moves a docked Chapter One save into Chapter Two in place. The save gains `chapter`, `cargo.warm` and an `ohms` contact resistance on one lead instance. Older version 2 saves read as Chapter One. The chapter's `evaluate` wraps the reference solver and subtracts the extra I·R drop. The meter computes node voltages from the same approximate current and the reference copper table, which is copied into the chapter model. `execute` accrues cargo warm time from the pre-action fridge state.
 
 ### Motion and depth
 

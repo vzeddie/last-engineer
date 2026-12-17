@@ -119,13 +119,6 @@ function serviceScene() {
   }
   if(s.tools.includes('voltmeter') && c.open && host!=='engine') tools.innerHTML+=B('Voltmeter','driver:voltmeter',
     'class="driver meter" aria-pressed="'+(s.driver==='voltmeter')+'"');
-  // After one panel by hand, offer the same turns in one go. Same minutes, same risks.
-  const group=!c.open?'cover':host!=='engine' && M.motorAt(s,host)?'mount':null;
-  if(s.practiced && group && M.drivers[s.driver]) {
-    const set=group==='cover'?c.screws:s.mounts[host];
-    const loosen=set.some(Boolean), n=set.filter(t=>t===loosen).length;
-    tools.innerHTML+=B((loosen?'Loosen':'Tighten')+' all '+(group==='cover'?'panel':'mount')+' screws · '+n+' min','turnAll:'+group,'class="small"');
-  }
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
@@ -289,7 +282,6 @@ function run(action) {
     case 'buy': return perform({type,item:value});
     case 'depart': return perform({type});
     case 'clean': return perform({type,host:'bench',id:u.fixture});
-    case 'turnAll': return perform({type,host,group:value,driver:s.driver});
     case 'pulse': return perform({type,host,probes:s.probes?.length===2?s.probes:undefined});
     case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage':
       return perform({type,host});

@@ -7,7 +7,7 @@
 - Connected four animated rooms. Salvaging a door lead changes which routes are open. Donor outages are visible through descriptive feedback.
 - Prototyped starter and specialist fasteners in a separate trial. The headless Godot comparison covers fastener labels and tool access. A browser/Godot production comparison remains open.
 - Added model and Chromium regression tests, including a touch playthrough, mid-repair reload and a save migration for the hands-on voyage.
-- Added Chapter Two on the same ship: a second fault (corroded return lead) that mimics a weak motor, a usable voltmeter with idle and loaded readings, a flathead that grants a donor-free repair, a refrigerated crate with a payout that depends on fridge uptime, and assisted whole-panel turns after the first panel.
+- Added Chapter Two on the same ship: a second fault (corroded return lead) that mimics a weak motor, a usable voltmeter with idle and loaded readings, a flathead that grants a donor-free repair, a refrigerated crate with a payout that depends on fridge uptime.
 
 ## Next milestones
 

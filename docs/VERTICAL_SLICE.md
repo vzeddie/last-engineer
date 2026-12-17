@@ -70,7 +70,3 @@ Delivery pays 300 cr when the crate's cumulative warm time is at most 90 minutes
 ### Chapter Two spoilers and tuning
 
 The corroded lead is whichever lead joins the pump's negative bus socket at departure, normally the black engine lead. It gains 0.8 Ω of contact resistance as part of that lead instance, which follows the lead if it is moved. A scraped contact keeps 0.05 Ω. Under the pulse the meter shows about 3.2 V lost from bus − to motor − with the fan motor, and about 0.04 V on the positive lead. Both Chapter One drives fail under the fault and run after any of the working fixes. The values are playtest tuning for the fictional ship.
-
-### Less repetition after the first panel
-
-After one cover has been loosened by hand, the tool bar offers **Loosen/Tighten all** for the panel or mount screws. It performs the same individual turns with the same minute cost and live-power checks, and stops at the first trip.

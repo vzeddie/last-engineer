@@ -231,7 +231,6 @@ function createChapter(base) {
       s.chapter=2;
       s.docked=false;
       s.running=false;
-      s.practiced=true;
       // The return lead's motor-end contact corroded. Its resistance travels with the lead.
       s.parts[lead].ohms=.8;
       s.time+=leg.fault;
@@ -292,21 +291,7 @@ function createChapter(base) {
       return 'Breaker reset after cooling · 6 min. Supply isolated.';
     }
     const running=source==='engine' && s.running;
-    requireThat(!running || type==='turn' || type==='turnAll','I need to stop the spinning engine first.');
-    if(type==='turnAll') {
-      // Assistance repeats the same individual turns, risks and minutes. It stops at a trip.
-      requireThat(s.practiced,'I’ll do the first panel one screw at a time.');
-      const group=a.group, states=group==='cover'?c.screws:s.mounts[host]||[];
-      const loosen=states.some(Boolean);
-      const todo=states.flatMap((tight,i)=>tight===loosen?[i]:[]);
-      requireThat(todo.length,'Nothing to turn.');
-      let result;
-      for(const index of todo) {
-        result=apply(s,{type:'turn',host,group,index,driver:a.driver});
-        if(s.trips[source]) break;
-      }
-      return result;
-    }
+    requireThat(!running || type==='turn','I need to stop the spinning engine first.');
     if(type==='probe') {
       requireThat(s.tools.includes('voltmeter'),'I don’t own a meter yet.');
       const probes=a.probes||[];
@@ -372,7 +357,6 @@ function createChapter(base) {
         const result=act('screw',host,{index});
         if(running) return trip(s,host,'Panel interlock cut propulsion.');
         if(c.screws.every(tight=>!tight)) c.seated=false;
-        if(c.screws.every(tight=>!tight)) s.practiced=true;
         return result;
       }
       if(host==='pump') s.lastFailure=null;

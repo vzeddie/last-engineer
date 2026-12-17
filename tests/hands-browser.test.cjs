@@ -265,7 +265,7 @@ function dockedSave() {
 }
 
 test('chapter two: buy the meter, take the contract, find the lossy lead under a pulse, reload with probes on',async t=>{
-  const {p,click,act,state}=await open(t);
+  const {p,click,act,state,screws}=await open(t);
   await p.evaluate(save=>localStorage.setItem('meridian.hands.v1',save),dockedSave());
   await p.reload();
   assert.match(await p.innerText('#milestone'),/Fridge running/);
@@ -277,12 +277,12 @@ test('chapter two: buy the meter, take the contract, find the lossy lead under a
   await click('[data-obj=engine]');
   await act('isolate');
   await act('driver:ph2');
-  await act('turnAll:cover');
+  await screws('cover',4);
   await click('.hatch');
   await click('[data-module=pump]');
   assert.match(await p.innerText('#cue'),/No scorching/);
   await act('pump');
-  await act('turnAll:cover');
+  await screws('cover',2);
   await click('.hatch');
   await act('driver:voltmeter');
   await click('.plug.seated[data-piece=en][data-end=from]');

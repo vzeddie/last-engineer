@@ -325,9 +325,9 @@ function deliverByFan() {
 }
 const closeAndStart=v=>{
   v.doIt('close','pump');
-  v.doIt('turnAll','pump',{group:'cover',driver:'ph2'});
+  v.turnAll('pump','cover');
   v.doIt('close','engine');
-  v.doIt('turnAll','engine',{group:'cover',driver:'ph2'});
+  v.turnAll('engine','cover');
   if(v.s.isolated.engine) v.doIt('isolate','engine');
   return v.doIt('start');
 };
@@ -342,13 +342,13 @@ test('chapter two: the drive that got us here bogs down. Only current through th
   assert.equal(v.s.parts.en.ohms,.8);
   v.travel('Engineering');
   assert.match(v.doIt('start'),/torque/);
-  // Practised players can back out a whole panel. Same minutes as one at a time.
+  // Backing out a panel costs one minute per screw.
   const before=v.s.time;
   v.doIt('isolate','engine');
-  v.doIt('turnAll','engine',{group:'cover',driver:'ph2'});
+  v.turnAll('engine','cover');
   assert.equal(v.s.time-before,5);
   v.doIt('open','engine');
-  v.doIt('turnAll','pump',{group:'cover',driver:'ph2'});
+  v.turnAll('pump','cover');
   v.doIt('open','pump');
   assert.match(M.facts(v.s,'pump')[0].value,/No scorching/);
   // Isolated bus reads nothing, idle live bus reads 12 V everywhere: no current, no drop.
@@ -403,9 +403,9 @@ test('chapter two: a flathead scrapes the crust off without a donor, while an op
   v.open('fridge');
   v.travel('Engineering');
   v.doIt('isolate','engine');
-  v.doIt('turnAll','engine',{group:'cover',driver:'ph2'});
+  v.turnAll('engine','cover');
   v.doIt('open','engine');
-  v.doIt('turnAll','pump',{group:'cover',driver:'ph2'});
+  v.turnAll('pump','cover');
   v.doIt('open','pump');
   assert.throws(()=>v.doIt('probe','pump',{probes:['from:plus','from:minus']}),/meter/);
   v.end('pump','en');
