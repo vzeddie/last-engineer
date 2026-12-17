@@ -40,6 +40,10 @@ The built site still draws its catalog and DC solver from the v0.6 inline script
 
 `depart` moves a docked Chapter One save into Chapter Two in place. The save gains `chapter`, `cargo.warm`, `practiced` and an `ohms` contact resistance on one lead instance. Older version 2 saves read as Chapter One. The chapter's `evaluate` wraps the reference solver and subtracts the extra I·R drop. The meter computes node voltages from the same approximate current and the reference copper table, which is copied into the chapter model. `execute` accrues cargo warm time from the pre-action fridge state. `turnAll` runs the existing `turn` transition per screw inside one transaction.
 
+### Motion and depth
+
+The controller still re-renders the service view from state. Parts and plugs carry a stable `data-key`. For lifts, installs, transfers, plug changes and covers, `transition()` in `chapter/controller.js` measures each keyed element, renders, then plays it from its old position with the Web Animations API (FLIP). A removed cover is kept as an inert copy that lifts away with its captive screws. Browser View Transitions were tried and rejected because Chromium routes all presses to the root element while one runs, which drops fast screw holds. Reduced motion skips every animation. Depth comes from a separate lid layer, drop shadows, cylindrical part shading, a soft-light lamp and a small mouse parallax on the frame.
+
 ### Live servicing
 
 The hands-on model uses one breaker per supply. An edge is complete when its two ends join a supply and motor. Opening the positive leg of a complete live circuit, closing it last, or turning a mount screw with the circuit live trips the breaker. The attempted change still commits. Invalid actions leave state untouched. Moving a shaft adapter with the drive connected and live trips its guard. With propulsion running, backing out a cover screw trips the panel interlock. A six-minute cooldown and reset leaves the drive isolated. No real arc energy, injury, tool damage or thermal model is simulated.

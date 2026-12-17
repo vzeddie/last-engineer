@@ -43,17 +43,53 @@ function perform(a) {
   else if(testing && s.lastFailure) sound('blocked');
   else if(a.type==='test' || testing) sound('spin');
   else sound(a.type==='lift'?'drop':'snap');
-  if(a.type==='move' || (a.type==='start' && s.running)) u.focus=u.selected=null;
-  render();
-  if(tripped) {
-    $('cue').classList.add('blocked');
-    if(arc) $('plate')?.classList.add('arcing');
-  }
-  if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
-  if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
+  const started=a.type==='start' && s.running;
+  if(started) sound('spinup');
+  if(a.type==='move' || started) u.focus=u.selected=null;
+  const update=()=>{
+    render();
+    if(tripped) {
+      $('cue').classList.add('blocked');
+      if(arc) $('plate')?.classList.add('arcing');
+    }
+    if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
+    if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
+    if(started) $('scene').classList.add('spinup');
+  };
+  // Parts and the cover keep their identity across renders, so the browser can
+  // move them between states. Screw turns stay synchronous to keep keyboard focus.
+  if(['open','close','lift','install','transfer','end'].includes(a.type)) transition(update);
+  else update();
   return true;
 }
-
+// FLIP: parts carry a data-key across renders. Measure, render, then play each part
+// from where it was. The live page stays interactive throughout.
+const lift=[{},{offset:.25,transform:'translateY(-2.5%) scale(1.015)',filter:'drop-shadow(0 24px 14px #000c)'},
+  {transform:'translate(6%,-26%) rotate(-5deg) scale(1.05)',opacity:0}];
+function transition(update) {
+  if(reducedMotion.matches) return update();
+  const centre=el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width||1};};
+  const before=new Map([...document.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,centre(el)]));
+  const oldLid=document.querySelector('.lid');
+  update();
+  for(const el of document.querySelectorAll('[data-key]')) {
+    const was=before.get(el.dataset.key);
+    if(!was) continue;
+    const now=centre(el), dx=was.x-now.x, dy=was.y-now.y, k=was.w/now.w;
+    if(Math.hypot(dx,dy)<1 && Math.abs(k-1)<.02) continue;
+    el.animate([{translate:dx+'px '+dy+'px',scale:k},{translate:'0 0',scale:1}],{duration:360,easing:'cubic-bezier(.3,.75,.25,1)'});
+  }
+  const newLid=document.querySelector('.lid');
+  if(oldLid && !newLid && $('plate')) {
+    // The lid carries its captive screws away. The copy is inert artwork only.
+    oldLid.querySelectorAll('[data-turn],[data-piece]').forEach(el=>el.removeAttribute(el.dataset.turn?'data-turn':'data-piece'));
+    oldLid.classList.add('ghostLid');
+    oldLid.inert=true;
+    $('plate').append(oldLid);
+    oldLid.animate(lift,{duration:520,easing:'cubic-bezier(.45,0,.7,.4)',fill:'forwards'}).onfinish=()=>oldLid.remove();
+  }
+  if(newLid && !oldLid) newLid.animate(lift,{duration:420,easing:'cubic-bezier(.2,.7,.3,1.15)',direction:'reverse'});
+}
 function enter(id) {
   if(id!==u.focus) s.probes=[];
   u.focus=id;
@@ -104,7 +140,7 @@ function serviceScene() {
   }
 }
 function partButton(id) {
-  return `<button class="token" data-piece="${id}">${partArt(id)}<span>${name(id)}</span></button>`;
+  return `<button class="token" data-piece="${id}" data-key="part-${id}">${partArt(id)}<span>${name(id)}</span></button>`;
 }
 function storage() {
   const host=u.focus;

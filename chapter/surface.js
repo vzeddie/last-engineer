@@ -4,8 +4,8 @@ const palette={engine:'#ca7141',pump:'#538b9f',fan:'#b08b56',fridge:'#9eb4b1',pu
 const at=(x,y,w,h)=>`left:${x/7.2}%;top:${y/3.8}%;width:${w/7.2}%;height:${h/3.8}%`;
 const plate=(body)=>`<svg class="art" viewBox="0 0 720 380" aria-hidden="true">${body}</svg>`;
 const repeated=(count,fn)=>Array.from({length:count},(_,i)=>fn(i)).join('');
-function machinery(host,open) {
-  const paint=palette[host] || '#446471';
+// The frame and open cavity. A closed cover is a separate lid layer above it.
+function machinery() {
   return plate(`
     <defs>
       <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#192735"/><rect width="6" height="6" fill="#101a26"/></pattern>
@@ -16,9 +16,17 @@ function machinery(host,open) {
     <rect x="16" y="14" width="688" height="344" rx="16" fill="#263a47"/>
     <rect x="28" y="26" width="664" height="320" rx="9" fill="url(#mesh)" stroke="#0b1520" stroke-width="7"/>
     ${repeated(9,i=>`<path d="M${85+i*68} 7v9m0 336v10" stroke="#243743" stroke-width="7"/>`)}
-    ${open?`<path d="M45 54H162L190 82H520L548 54H670M45 320H160L188 292H528L556 320H670" fill="none" stroke="#465862" stroke-width="9"/>
-      <rect x="40" y="34" width="84" height="9" fill="url(#stripe)"/>`:
-    `<rect x="29" y="25" width="662" height="321" rx="13" fill="${paint}" stroke="#15222c" stroke-width="6"/>
+    <path d="M45 54H162L190 82H520L548 54H670M45 320H160L188 292H528L556 320H670" fill="none" stroke="#465862" stroke-width="9"/>
+    <rect x="40" y="34" width="84" height="9" fill="url(#stripe)"/>
+    <path d="M36 342V34H688" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="14"/>
+  `);
+}
+function lid(host) {
+  const paint=palette[host] || '#446471';
+  return plate(`
+    <defs><pattern id="lidStripe" width="28" height="20" patternTransform="skewX(-30)" patternUnits="userSpaceOnUse"><rect width="14" height="20" fill="#efb757"/></pattern></defs>
+    <rect x="31" y="31" width="662" height="321" rx="13" fill="#000" opacity=".45"/>
+    <rect x="29" y="25" width="662" height="321" rx="13" fill="${paint}" stroke="#15222c" stroke-width="6"/>
     <path d="M42 34H678" stroke="#fff" opacity=".32" stroke-width="6"/>
     <path d="M39 265H680V334H39Z" fill="#071220" opacity=".23"/>
     <path d="M117 59H603L626 84V241L602 263H118L96 241V84Z" stroke="#0f2537" stroke-width="6" fill="#1b2c39"/>
@@ -27,7 +35,8 @@ function machinery(host,open) {
     <rect x="281" y="91" width="158" height="131" fill="#192a35" stroke="#647985" stroke-width="4"/>
     <path d="M314 157l46-38 46 38-46-15Z M323 173l37-15 37 15-37 9Z" fill="#edbb77"/>
     <text x="360" y="206" text-anchor="middle" fill="#bdd2cb" font-size="15" letter-spacing="3">MERIDIAN</text>
-    <rect x="112" y="289" width="135" height="14" fill="url(#stripe)"/><rect x="473" y="289" width="135" height="14" fill="url(#stripe)"/>`}
+    <rect x="112" y="289" width="135" height="14" fill="url(#lidStripe)"/><rect x="473" y="289" width="135" height="14" fill="url(#lidStripe)"/>
+    <path d="M36 338H684V40" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="6"/>
   `);
 }
 
@@ -47,6 +56,9 @@ function partArt(id) {
     <rect x="8" y="9" width="128" height="82" rx="16" fill="#101c29"/>
     <rect x="12" y="12" width="120" height="73" rx="12" fill="${d.color}"/>
     <rect x="14" y="22" width="116" height="10" fill="#fff" opacity=".26"/>
+    <rect x="16" y="14" width="112" height="5" rx="3" fill="#fff" opacity=".2"/>
+    <rect x="12" y="52" width="120" height="33" rx="12" fill="#000" opacity=".2"/>
+    <ellipse cx="126" cy="48" rx="7" ry="35" fill="#000" opacity=".2"/>
     <path d="M15 68h114v11H15Z" opacity=".28"/>
     ${repeated(id==='cold'?11:2,i=>`<rect x="${23+i*(id==='cold'?9:88)}" y="7" width="8" height="85" fill="#334351"/><rect x="${24+i*(id==='cold'?9:88)}" y="11" width="4" height="32" fill="#859898"/>`)}
     <rect x="40" y="34" width="61" height="29" fill="#ead6af" stroke="#353737" stroke-width="2"/>
@@ -63,14 +75,14 @@ function screw(group,i,x,y,tight) {
 function hatch(host) {
   const points=[[65,63],[655,311],[655,63],[65,311]];
   const screws=s.covers[host].screws;
-  return machinery(host,false)+
+  return machinery()+`<div class="lid">`+lid(host)+
     `<button class="anchor hatch" style="${at(360,179,501,266)}" data-piece="cover" aria-label="Lift service cover">
     <span>${screws.some(Boolean)?'SERVICE PANEL':'↑ LIFT COVER'}</span></button>`+
-    screws.map((tight,i)=>screw('cover',i,...points[i],tight)).join('');
+    screws.map((tight,i)=>screw('cover',i,...points[i],tight)).join('')+'</div>';
 }
 
 function engineInterior() {
-  return machinery('engine',true)+plate(`
+  return machinery()+plate(`
     <path d="M65 350V95H420V48H642V212H590V335" fill="none" stroke="#0b1420" stroke-width="34"/>
     <path d="M65 350V95H420V48H642V212H590V335" fill="none" stroke="#b87046" stroke-width="25"/>
     <path d="M60 342V90H415V43H637V207H585V335" fill="none" stroke="#e0a56c" stroke-width="6"/>
@@ -95,7 +107,7 @@ function cable(id,e,slot) {
     <path d="${path}" stroke="#fff" opacity=".24" stroke-width="3" transform="translate(0 -3)"/></g>`);
   const hot=e.from==='plus' && M.powerState(s,e.host)==='live';
   const grip=(end,point,port)=>`<button class="anchor plug ${port?'seated':'loose'}${hot?' hot':''}"
-    style="${at(...point,74,74)};--coat:${color}" data-piece="${id}" data-end="${end}" data-point="${point}"
+    style="${at(...point,74,74)};--coat:${color}" data-key="plug-${id}-${end}" data-piece="${id}" data-end="${end}" data-point="${point}"
     aria-label="${name(id)} · ${end==='from'?'supply':'motor'} ${port?symbol(port):'loose'}${hot?' · live positive':''}"><i></i></button>`;
   return [wire,grip('from',from,e.from)+grip('to',to,e.terminal)];
 }
@@ -105,7 +117,7 @@ function drive(host) {
   const busColor={live:'#ffbb62',isolated:'#91d7c9',tripped:'#ff8362'}[power];
   const wires=Object.entries(s.edges).filter(([,e])=>e.host===host);
   const links=wires.map(([wire,e],i)=>cable(wire,e,i));
-  let html=machinery(host,true)+plate(`
+  let html=machinery()+plate(`
     <rect x="48" y="67" width="92" height="240" rx="10" fill="#3e5764" stroke="#0b1721" stroke-width="6"/>
     <rect x="341" y="87" width="231" height="206" rx="20" fill="#203542" stroke="#5c7a85" stroke-width="6"/>
     <rect x="423" y="39" width="86" height="302" rx="12" fill="#647e89" stroke="#101d28" stroke-width="6"/>
@@ -115,11 +127,11 @@ function drive(host) {
     </g><g fill="${busColor}">
     <circle cx="48" cy="341" r="7"/><text x="63" y="348" font-size="23" font-family="monospace" font-weight="bold">${power.toUpperCase()}</text></g>
     <path class="rotor" d="M634 157H662M634 186H662M634 215H662" stroke="#ffd59f" stroke-width="5"/>`);
-  html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${at(487,190,257,172)}">${partArt(motor)}</button>`:
+  html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${at(487,190,257,172)}" data-key="part-${motor}">${partArt(motor)}</button>`:
     `<button class="anchor vacant" data-drop="mount" style="${at(465,190,211,174)}">Empty mount</button>`;
   if(motor) {
     html+=s.mounts[host].map((tight,i)=>screw('mount',i,466,i?311:69,tight)).join('');
-    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="${name(collar)}" style="${at(607,190,120,94)}">${partArt(collar)}
+    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="${name(collar)}" style="${at(607,190,120,94)}" data-key="part-${collar}">${partArt(collar)}
       <span class="stamp">ADAPTER<br>${D[collar].bores.join(' ↔ ')} mm</span></button>`:
       '<button class="anchor shaft" data-drop="shaft" aria-label="Fit shaft adapter" style="'+at(611,190,92,96)+'"></button>';
   }

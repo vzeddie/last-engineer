@@ -24,11 +24,11 @@ function sound(kind) {
       source.start();
       return;
     }
-    const tones={arc:[1850,63],blocked:[104,78],drop:[220,126],spin:[145,520]};
+    const tones={arc:[1850,63],blocked:[104,78],drop:[220,126],spin:[145,520],spinup:[38,150]};
     const [a,b]=tones[kind];
     const osc=audio.createOscillator(), gain=audio.createGain();
-    osc.type=kind==='arc'?'sawtooth':'sine';
-    const length=kind==='spin'?.48:kind==='arc'?.22:.085;
+    osc.type=kind==='arc' || kind==='spinup'?'sawtooth':'sine';
+    const length={spin:.48,spinup:1.8,arc:.22}[kind]||.085;
     osc.frequency.setValueAtTime(a,start);
     osc.frequency.exponentialRampToValueAtTime(b,start+length);
     gain.gain.setValueAtTime(.075,start);
@@ -257,6 +257,14 @@ function finish(e) {
 
 document.addEventListener('contextmenu',e=>{
   if(e.target.closest('[data-turn],[data-piece]')) e.preventDefault();
+});
+// A slight parallax with the mouse separates the frame from the parts above it.
+document.addEventListener('pointermove',e=>{
+  const plate=$('plate');
+  if(!plate || gesture || e.pointerType!=='mouse' || reducedMotion.matches) return;
+  const box=plate.getBoundingClientRect();
+  plate.style.setProperty('--tx',Math.max(-.5,Math.min(.5,(e.clientX-box.left)/box.width-.5)).toFixed(3));
+  plate.style.setProperty('--ty',Math.max(-.5,Math.min(.5,(e.clientY-box.top)/box.height-.5)).toFixed(3));
 });
 document.addEventListener('pointerdown',begin);
 document.addEventListener('pointermove',movePointer);
