@@ -1,13 +1,15 @@
-# Technical architecture — target, not current implementation
+# Technical architecture
+
+The first sections describe the target for a maintainable simulation. [Hands-on chapter on Pages](#hands-on-chapter-on-pages) describes what currently runs.
 
 ## Runtime
-Browser-first, self-contained, offline-capable. Godot 4 + GDScript + Compatibility renderer is the preferred production candidate, with Windows fallback. Validate web export, persistence and performance before committing; no Godot project exists yet. The HTML prototype is a behavioral reference. Do not require a backend or external AI. Keep static deployment possible. No requirement that Godot export be a single HTML file.
+Browser-first, self-contained, offline-capable, with a Windows fallback as a goal. The current production candidate is Godot 4 with GDScript and the Compatibility renderer. The assembly trial has a headless GDScript comparison for fastener labels and available tools. A full engine decision still needs a browser and Windows export comparison that validates performance, persistence, accessibility and authoring effort. The target supports static deployment without a backend or external AI.
 
 ## Model
 Separate immutable definitions from unique mutable instances. Definitions: family, parameters with units, ports, behaviors, compatible constraints, visual key/variants. Instances: stable ID, definition ID, parent/location, condition, configuration, physical state, discovery. One part has one location; moving never duplicates. Use typed ports and separate structural (fasteners/mounts), functional (electrical/mechanical/fluid/thermal/signal) and containment (housing/seal) edges. Assemblies are nested graphs down to practical primitive boundary. Each attachment/fastener has stable identity. Disconnecting removes capability; housing access controls visibility and manipulation. Use data-driven constraints, not hardcoded named donor compatibility.
 
 ## Commands
-Inspect, move, open, detach, attach, assess, connect, disconnect, energize, stop, advance time, rest. Validate reachability, accessibility, tool capability, power isolation, physical fit, unique ownership, connection types and state. Atomic commit or unchanged state; assisted operations execute same validated transitions. Separate UI selections from simulation state. Explicit failures return actionable physical evidence, not just invalid recipe. Use deterministic testable model independent of scene nodes; events/state changes drive renderer. Stable units and property keys, versioned save migrations.
+Inspect, move, open, detach, attach, assess, connect, disconnect, energize, stop, advance time and rest. Validate reachability, accessibility, tool capability, physical fit, unique ownership, connection types and state. Use power state to determine the consequences of a valid live action. A valid attempt can commit a fault. A rejected command leaves state and time intact. Assisted operations should execute the same transitions. Keep UI selections separate from simulation state, expose actionable evidence and drive presentation from state changes. Use stable property keys, explicit units and versioned save migrations.
 
 ## Physics
 Start protected low-voltage DC single-load circuits. Wire properties: length, copper resistance by area/gauge, insulation rating, termination and condition; R=rho*L/A, voltage drop=I*R, heat=I²R. Positive/negative distinct from ground/reference. Motor voltage/current, polarity, winding resistance, back EMF, torque/speed and mechanical load. Prototype uses approximate scaling; later couple motor/load curves and thermal effects. Check circuit protection and mechanical fit (shaft diameter, adapter, mounting, direction). Avoid claiming simplified thresholds are real-world ampacity or repair guidance. Later support arbitrary circuits via nodal solver, fluid pressure/flow/head curves, thermal lumped energy balance, signals and controllers, conservation within model assumptions. Fixed-step or deterministic bounded event/time stepping. Never infer compatibility solely from matching ratings. Unit tests for solver and invariants.
@@ -21,8 +23,9 @@ Room graph with doors as controlled edges; actual reachability and travel durati
 ## Presentation
 Renderer sees state but does not own it. Room, avatar, interactable, appliance close-up, workbench, HUD and notebook layers. Assets reference metadata (see ASSET_GUIDE.md). Render independent from physics and fixed-step simulation. Browser touch/keyboard access and responsive comparison. No unnecessary permanent panels.
 
-## Existing debt
-v0.6 handcrafted catalog conflates definitions/instances; scalar mount counts rather than stable bolts; host-specific requirements; engine-only installation, no full donor reassembly; simple direct room navigation, descriptive needs; approximate motor sizing, no full circuit/fluid networks; tool purchase demonstration only; placeholder art. Treat tests as behavioral contracts, not code structure to preserve blindly.
+## Prototype debt
+
+The built site still draws its catalog and DC solver from the v0.6 inline script. Catalog IDs double as instance IDs. Individual screw states in the hands-on layer feed the solver's legacy count. The pump and donor functions still have host-specific checks, and the evidence records are largely display strings. Save migration handles the current revision but is coupled to the scenario. Room connectivity is modeled, while comfort and resource effects remain descriptive. Use the existing behavior tests when extracting reusable rules.
 
 
 ## Hands-on chapter on Pages

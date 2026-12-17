@@ -1,12 +1,12 @@
 # Meridian architecture review and implementation proposal
 
-Status — for discussion. Baseline [v0.6](../index.html) at 3fd43b7. No engine adoption or migration is implied.
+This review evaluated the [v0.6 baseline](../index.html) at `3fd43b7`. Its findings, donor results and proposed milestones describe that snapshot. The playable browser build, verification and open questions are tracked in the [project handoff](HANDOFF.md). The headless Godot experiment compares fastener labels and tool availability. Production engine selection remains open.
 
 **Keep the prototype playable. First prove that a player can dismantle, test and restore a donor using the same rules as the pump.** That experiment tests whether the architecture can support improvisation. Improving the room renderer first would leave the hardest question unanswered.
 
 Use [current design](GAME_DESIGN.md), [technical goals](TECHNICAL_ARCHITECTURE.md) and [Chapter One](VERTICAL_SLICE.md) as the target. Follow [roadmap](ROADMAP.md) order and keep [art metadata](ASSET_GUIDE.md) replaceable. [History](DESIGN_HISTORY.md) explains the intent. Earlier donor values and inspector defaults have been superseded.
 
-## What works today
+## What worked in v0.6
 
 The first script exports Meridian without DOM dependencies. Its state is serializable, time advances explicitly, access follows enclosing covers, and evaluate uses physical parameters. The second script already separates temporary focus and wire selection from saved state. Keep the room-first interaction, exterior before internals, automatic approach, evidence pinning, independent notes, recoverable experiments and short journey to a first tool.
 
@@ -22,7 +22,7 @@ I exercised the unmodified scripts in memory. These results are developer fixtur
 
 At the reviewed commit, the history mentioned prior tests but no runnable suite was tracked. These checks were exploratory. Synthetic events bypass physical hit testing. They do not establish touch, keyboard, direct file storage, offline reload, Windows or Godot support. The current fan works with engine leads despite the older proposal for an inadequate fan. Preserve both working paths until balance is explicitly revisited.
 
-## Where the current design breaks down
+## Architecture issues found in v0.6
 
 | Source in index.html | Consequence and proposed change |
 | --- | --- |

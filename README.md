@@ -34,14 +34,16 @@ For a local preview in a Git checkout with Node 24, run `node pages/build.mjs` f
 Open [index.html](index.html) locally in a desktop browser. It is the standalone v0.6 prototype; no installation, network, API keys or backend needed. The file is a behavioral reference, not production architecture. It contains a simplified protected DC simulation and placeholder artwork. Local storage is best-effort. The hosted menu is added at build time so this reference stays unchanged.
 
 ## Documentation
+
+- [Project handoff and reviewer guide](docs/HANDOFF.md) for the playable builds, source map, test commands and open questions.
 - [Current game design](docs/GAME_DESIGN.md)
 - [Technical architecture](docs/TECHNICAL_ARCHITECTURE.md)
 - [First vertical slice](docs/VERTICAL_SLICE.md)
 - [Art and interaction guide](docs/ASSET_GUIDE.md)
-- [Roadmap and handoff](docs/ROADMAP.md)
+- [Roadmap and open decisions](docs/ROADMAP.md)
 - [Full design history](docs/DESIGN_HISTORY.md)
 
-Start with the current design, architecture and roadmap. Later design revisions supersede earlier ones. Core mechanics first, visuals second, expansion third.
+Start with the handoff. Later design revisions supersede earlier ones. Core mechanics first, visuals second, expansion third.
 
 This is a game, not real-world electrical or mechanical repair guidance.
 
@@ -51,7 +53,7 @@ This is a game, not real-world electrical or mechanical repair guidance.
 Run from the repository root with Node.js 22 or newer. The reference suite reads the original inline script directly. The hands-on suite builds the Pages model in a Git checkout. Both run without npm packages.
 
 ```sh
-node --test tests/model.test.cjs tests/hands.test.cjs
+node --test tests/model.test.cjs tests/assembly.test.mjs tests/deck.test.cjs tests/hands.test.cjs
 ```
 
 Run all suites in the prepared cloud environment with `node --test tests/*.test.cjs tests/*.test.mjs`. For a local Bash setup without Playwright, install test tooling in a temporary directory. The game itself needs no installation.
@@ -63,11 +65,11 @@ npm install --prefix "$tools_dir" playwright@1.62.1
 NODE_PATH="$tools_dir/node_modules" node --test tests/*.test.cjs tests/*.test.mjs
 ```
 
-The browser test starts a temporary loopback HTTP server and uses a fresh Chromium profile. It prefers /usr/bin/chromium when present. It checks desktop clicks, bench comparison, note persistence, mid-repair resume, delivery, purchase and reset. Touch, file URLs and other browsers remain unverified.
+The browser suites serve the game locally and use fresh Chromium profiles. They prefer `/usr/bin/chromium` when present. They cover both repair routes, desktop dragging, emulated touch, keyboard holds, bench tests, sound settings, notes, mid-repair resume, delivery, purchase and reset. Physical touch devices, file-origin persistence and other browsers still need verification.
 
 One executable TODO documents a known v0.6 journal defect. After a closed → open → closed sequence the latest observation still says open. Node reports this assertion separately and does not fail the run for it. Remove the TODO when the behavior is corrected.
 
-See the [architecture review and implementation proposal](docs/ARCHITECTURE_REVIEW.md) for the next milestones.
+See the [roadmap](docs/ROADMAP.md) for the next milestones.
 
 ## Phase 2 assembly experiment
 

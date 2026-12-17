@@ -4,10 +4,12 @@
 Meridian is transporting cargo to a nearby orbital settlement. Start in engineering; normal hum gives way to a sputter and silence. No upfront diagnosis. Inspect engine exterior, decide whether to isolate power, open service panel, examine regulator, filter and circulation assembly. Visible evidence suggests failed motor (warm housing, odor, stationary shaft). Open drive cover, disconnect leads, release bolts, remove damaged motor.
 
 ## Rooms and equipment
-Engine, Galley, Quarters, Workshop in current HTML. Target layout also includes junction and shortcut door so closed disabled shortcut can cause longer travel. Engine drive has 12 V DC protected 5 A source, adjustable mount, 5 mm driven shaft, approximate minimum 1800 RPM and 0.16 N·m. Donors: purifier 12 V motor, 4 mm shaft plus adapter; fridge 24 V finned motor; cabin fan; wiring. Exact current prototype values in source; historical revisions differ. Workshop has protected supply/assessor, surface and parts tray. Each donor loses its function when physically incomplete.
+The playable deck has four rooms, Engineering, Galley, Quarters and Workshop. Doors connect Engineering to Workshop, Engineering to Galley, Galley to Quarters and Workshop to Quarters. Each edge costs two flight minutes. Disabling the last door while shut forces a six-minute route through Engineering and Galley. A latched-open door remains traversable when its lead is removed.
+
+The engine drive has a protected 12 V DC source limited to 5 A, an adjustable mount, a 5 mm driven shaft and approximate minimums of 1800 RPM and 0.16 N·m. Inspect the purifier, refrigerator, cabin fan and door controls for potential parts. Workshop has a protected supply, catalog and parts tray. An incomplete donor loses its service and gives descriptive feedback. Time-dependent comfort and resource effects are planned.
 
 ## Play
-Discover facts gradually; pin old motor or pump requirements. Inspect donor in place, open cover, remove parts or move appliance to bench. Assess, compare, test with protected supply. Mount replacement, secure fasteners, couple shaft, connect positive/negative supply terminals via suitable leads, close service covers. Try starter. Failure feedback grounded in actual missing connections, polarity, shaft, speed/torque or circuit limits. Two viable repair paths in v0.6; avoid giving player answers. Complete voyage, dock, deliver cargo and buy first portable diagnostic tool. Early failed experiments recoverable. Time advance deliberate, no ongoing countdown while reading.
+Discover facts gradually and pin the pump requirements or an old motor for comparison. Inspect donors in place or move equipment to the workshop. Assess or test candidate parts, then consider mounting fit, shaft fit, wiring and load. Use an optional test pulse under load before securing the service covers. Failed attempts can reveal an open circuit, reversed polarity, a shaft mismatch, insufficient performance or a protection trip. The player chooses what to salvage and how to recover. After restoring propulsion, continue to dock and receive 240 credits. A portable voltmeter costs 80 credits. The clock advances from deliberate actions and reading is free.
 
 ## Acceptance
 - First screen predominantly room and avatar, brief narrative cue, compact room nav.
@@ -20,8 +22,9 @@ Discover facts gradually; pin old motor or pump requirements. Inspect donor in p
 - Local save/reset; no dependency on external service.
 - Five-minute sessions make progress; investigate and repair should be fun even without rewards.
 
-## Verification baseline
-v0.6 reported Node model tests and a headless Chromium full-playthrough test (injected HTML, not file-origin persistence). Re-run after changes. Current HTML is not final art, not a Godot project, not a full survival or economy sim. Preserve working prototype before expanding.
+## Verification
+
+The [regression suite](../README.md#regression-checks) covers the unchanged v0.6 reference, the assembly trial, the hosted room graph and both current repair routes. The browser tests use local Chromium, including emulated touch. The playtest still needs feedback on the pacing of the physical interactions and the quality of clues during failed experiments.
 
 
 ## Hands-on playtest

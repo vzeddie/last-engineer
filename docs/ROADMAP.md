@@ -1,15 +1,29 @@
-# Development roadmap and Codex handoff
+# Development roadmap
 
-1. Preserve and run v0.6 as regression reference. Read current design/architecture/vertical slice and historical discussion. Test existing behavior; identify mismatches between current prototype and spec.
-2. Build robust reusable simulation core: definitions vs instances, typed ports, stable fasteners, graph invariants, command validation, atomic assisted operations, versioned saves, tests. Decide Godot port timing after validating core and web export; no unnecessary rewrite without a working regression baseline.
-3. Generalize physical assembly, donor reassembly, electrical isolation, tool capability and evidence. Preserve discovery-first interface, pin comparison and notebook. Keep one handcrafted scenario.
-4. Implement real room/door connectivity and modest resource/needs coupling; demonstrate actual consequences of salvage, reversibility and multiple viable repairs.
-5. Validate complete single level and browser/Windows feasibility; accessibility, save/resume and tests. Iterate until core loop feels good.
-6. Improve visual assets, character creation and animations with replaceable artwork. Then expand equipment, contracts, economy, destinations, procedural solvability, complex solvers. Do not front-load expansion.
+## Delivered in the prototype
+
+- Preserved the v0.6 reference, built the separate Classic and hands-on routes, and published through GitHub Pages.
+- Built one playable cargo voyage with direct manipulation, contextual internal dialogue, recoverable live electrical faults, a protected load test, and two working repairs through delivery.
+- Connected four animated rooms. Salvaging a door lead changes which routes are open. Donor outages are visible through descriptive feedback.
+- Prototyped starter and specialist fasteners in a separate trial. The headless Godot comparison covers fastener labels and tool access. A browser/Godot production comparison remains open.
+- Added model and Chromium regression tests, including a touch playthrough, mid-repair reload and a save migration for the hands-on voyage.
+
+## Next milestones
+
+1. **Playtest decisions and pacing.** Observe a fresh player discovering a symptom, making a hypothesis and trying a repair. Measure where attention goes to part choice and consequences, and where repeat gestures dominate. Then try a second playthrough to see what still requires thought.
+2. **Generalize proven mechanics.** Promote the minimum shared rules needed for a second fault or unfamiliar appliance. Separate reusable definitions from instances, formalize port types and attachments, and derive donor function from the same underlying rules. Preserve recovery and deterministic replay across save upgrades.
+3. **Prove tool progression in a voyage.** Let a purchased tool reveal evidence or grant access the player can use. Try a specialist fastener that opens a new salvage opportunity without blocking the initial repair. Keep the catalog, pin comparison and notebook useful in both scenarios.
+4. **Validate browser and Windows delivery.** Measure Godot web export and native Windows alongside the browser build before selecting a production engine. Compare first input, save/resume, touch, keyboard, performance and authoring effort on the same small fixture.
+5. **Extend the ship after the core loop is ready.** Turn a small number of service outages into recoverable effects over simulated time, then invest in replaceable art, avatar customization and animation. Additional contracts, economy, destinations, procedural content and general solvers follow.
 
 ## Guardrails
 Do not invent a new game concept or implement everything in one change. Core mechanics > visuals > expansions. Real-world principles, game abstractions where appropriate; no arbitrary named recipes. Avoid dashboard density, WASD, survival micromanagement, external AI or required backend. Do not turn every inspection into repeated tab clicks. Maintain player agency and provenance. Keep code/test documentation current. Use small reversible changes and test deterministic failure and success cases.
 
 ## Open decisions
-Working title, asset resolution/style specifics, exact time compression, depth of manual wiring and fasteners, modular spacecraft refrigeration vs actual sealed compressor, accurate enough motor/load models, eventual browser/Godot implementation choice. Future economy/procedural systems are design intent, not implemented features.
+
+- How much repetition can be compressed while keeping individual fasteners and wires meaningful? Would targeted assistance give players more room to think?
+- What should donor outages and live-service mistakes cost after the first voyage? The current time and ratings are playtest tuning.
+- Which later tools should appear first, and when should the existing voltmeter purchase become a usable diagnostic tool?
+- How much fidelity should motor/load behavior and the ship clock gain before they help the player reason about repairs?
+- Do measured Godot authoring and Windows benefits justify a port? What art scale and asset pipeline will the chosen runtime need?
 

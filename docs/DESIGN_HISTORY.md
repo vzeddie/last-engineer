@@ -1,6 +1,6 @@
 # Design history and living specification
 
-Exported from the original design Page. Later revisions supersede earlier proposals where they conflict. Prototype details and unimplemented proposals are intentionally retained as historical context.
+The numbered revisions come from the original design Page. Later development decisions follow them in [Browser playtests after v0.6](#browser-playtests-after-v06). For current behavior and review instructions, see the [handoff](HANDOFF.md).
 
 # Design specification · v0.1
 
@@ -123,3 +123,15 @@ Prototype implementation separates a pure JavaScript model from SVG presentation
 Verification: Node model tests cover two repair paths, reversed polarity, missing connections, incompatible shafts, insufficient speed, inaccessible facts, catalog assessment and purchase. Chromium headless interaction test completes one full voyage through the UI with part comparison, bench testing and terminal connection; no uncaught JavaScript errors observed. Browser test uses injected HTML because direct navigation is blocked in the test environment, so local-file origin storage remains unverified.
 
 Architecture debt before production: separate reusable definitions from unique instances (current handcrafted catalog uses one ID for both); formalize typed ports and structural/functional/containment edges; replace mount counts with stable individual fastener IDs; make generic assembly constraints and tool capabilities data-driven; add atomic assisted operations, explicit power isolation and donor reassembly; normalize property keys and units and migrate versioned saves; introduce room/door graph and needs/resource simulation; expand from a protected single-load DC model to coupled domain solvers when justified. Current donor effects are descriptive, purchases are illustrative, motor sizing is approximate, and the only fully installable assembly is the engine drive. Do not mistake UI experiments for production architecture. Preserve scenario tests as behavioral contracts for eventual Godot port. Prioritize core mechanics, then visuals, then expanded systems and voyages.
+
+## Browser playtests after v0.6
+
+| Milestone | Decision and reason |
+| --- | --- |
+| Pages and assembly trial, `385de92` | Keep a runnable v0.6 reference and deploy a browser build with a menu, AI disclosure and a separate trial. Prototype specialist tool access with fasteners that can gate a cover or a single attachment. |
+| Animated rooms, `66d8cc8` and `bd3839a` | Selecting a visible appliance counts as inspecting it. Make the ship a connected place, with automatic walking through pneumatic doors and a lit current room. Salvaging a door's control lead should change the route if the door was closed. |
+| Tutorial, `348afe8` and `f4e5065` | Enlarge the scene for tablets and desktops while preserving a compact phone layout. Tell the tutorial as the engineer's internal dialogue. The protagonist can reason about familiar machinery and still learn what unfamiliar parts can do. |
+| Hands-on voyage, `e401782` | Repeated action buttons made removing the pump wiring frustrating. Start with a single selected screwdriver, hold to turn with animation and sound, pull individual plugs, and use the tray and pouch as real destinations. Keep the earlier hosted voyage and save accessible through Classic. |
+| Risk and load, `0b0de0c` | The gestures felt more physical but still rote. Let the player choose to work live and face consequences for lead order and unsafe work. Make the purifier motor fail under fuel-pump load, stamp the 4 ↔ 5 mm adapter visibly, give the player a protected load test and allow direct packing into the pouch. Both the fan route and a route using the refrigerator drive with an adapter remain viable. |
+
+The owner wants early exploration with a constrained kit and later breadth through tools and transferable knowledge. A player should be able to infer what an unfamiliar appliance might contain and test whether its components meet their needs. Future voyages should build on that learning.
