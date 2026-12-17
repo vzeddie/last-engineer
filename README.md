@@ -16,6 +16,7 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 - Select **Phillips #2** and hold a screw until it clicks. Releasing early cancels the turn. Raised amber screws are loose. Lift the cover when they’re all loose. After seating a cover, hold again to tighten each screw.
 - Pull a plug away or tap it to disconnect. Drag a free end to a socket or tap the plug and then the socket. Drop the last plug in the pouch to take the wire. A loose end can also be selected, then packed by tapping the pouch.
 - Lift a freed part straight into the pouch or leave it beside the machine on the tray. Drag it or select it and then tap the destination. Use the bench fixture to measure, identify and test parts. Pin a sheet for comparison. Read the stamped bore sizes on shaft adapters. **Test pulse** exercises the open pump under load before reassembly and records the result in the notebook.
+- After delivery, buy a **Voltmeter** or **Flathead** and take the Halden contract. With the meter selected, tap two sockets or plugs to read between them. Leave the probes on and press **Test pulse** for a reading under load.
 - Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**. **Zoom in** and **Whole ship** adjust the deck view.
 
 ### Try the shortcut

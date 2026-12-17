@@ -4,6 +4,7 @@ function reconsider(message) {
   if(/shafts/.test(message)) return 'I can hear the motor turning, but the pump’s still. I’ll check both shaft diameters. Maybe I left something on a tray.';
   if(/circuit is open/.test(message)) return 'No current. I’ll trace a path from the positive supply through the motor and back to negative. Where’s the gap?';
   if(/current limit/.test(message)) return 'The protection tripped. I’ll compare the current rating with the supply limit and check how thick those leads are.';
+  if(/torque/.test(message) && s.chapter===2) return 'Bogs down again. Either this motor got weak overnight, or it isn’t getting the full twelve volts once current flows. The bench can test the motor. What tests the rest?';
   if(/torque/.test(message)) return 'It turns, then bogs down as soon as the pump pushes fuel. The adapter only joins the shafts. It can’t give me more torque.';
   if(/slowly/.test(message)) return 'I can hear every stroke. Too slow. What voltage was that speed rated at?';
   if(/shifts/.test(message)) return 'That rattle! I must have missed a mounting screw.';
@@ -16,15 +17,21 @@ lessons.detach[1]='On Meridian I take the negative lead off first and put it bac
 lessons.bench[1]='A part from my pouch goes on the fixture. The catalog gives me ratings. The supply tells me what it actually does with nothing on the shaft.';
 lessons.wire[1]='Positive first going back on, negative last. I’ll follow the wires from the supply. Someone before me had a very personal idea of what red meant.';
 lessons.fit[1]='I’ll bring the motor over from my pouch to the empty mount. Two screws hold it there, but it still has to engage the shaft.';
+lessons.coldchain=['Cold chain','Halden wants frozen seed stock for their hydroponics bay. It rides in the galley fridge. The crate is insulated, but only for an hour and a half without cooling.'];
+lessons.meter=['The voltmeter','Red probe, black probe. It reads the difference between two points. Across the motor, that’s what the motor gets. Along one wire, it’s what the wire itself uses up. With nothing flowing, a wire uses up nothing.'];
+topicList.splice(topicList.indexOf('finish'),0,'coldchain','meter');
+topicPicker.replaceChildren(new Option('Follow play','auto'),...topicList.map((key,i)=>new Option((i+1)+' · '+lessons[key][0],key)));
 lessons.close[1]='I’ll seat the inner cover and tighten its screws, then do the same on the outside. After that I can reconnect power and try the starter.';
 
 function liveLesson() {
   const host=u.focus;
   if(u.mode==='door') return 'doors';
-  if(s.docked || (s.running && !host)) return 'finish';
+  if(s.docked) return s.chapter===2?'finish':'coldchain';
+  if(s.running && !host) return 'finish';
   if(!host) return s.room==='Engineering'?'start':'travel';
   if(host==='bench') return 'bench';
   const c=s.covers[host];
+  if(s.driver==='voltmeter' && c.open && host!=='engine') return 'meter';
   if(!c.open) return s.parts.old.loc!=='pump' && host==='engine' && s.drive.pump ? 'close':'open';
   if(host==='engine') {
     if(u.selected==='pump') return 'compare';
@@ -42,8 +49,20 @@ function explain(key) {
   const h=u.focus, c=s.covers[h], id=u.selected;
   if(key==='doors') return !M.powered(s) && !s.doorOpen ?
     'There goes my shortcut. I’ll have to go through Engineering and the Galley to get to bed.' : lessons.doors[1];
-  if(s.docked) return s.tools.includes('voltmeter')?'Cargo delivered, new voltmeter in my kit. Next time I won’t have to guess quite so much.':
-    'Paid in full. I’ve been eyeing that voltmeter for weeks. Finally, I can afford it.';
+  if(s.docked && s.chapter===2) return s.cargo.warm<=M.leg.budget?
+    'Seed stock, still frozen. Somewhere on Halden a hydroponics bay gets its spring. I think I’ve earned a nap.':
+    'The crate went soft. They were kind about it, but now I know what that fridge was worth. Next time I’ll think harder about what I borrow.';
+  if(s.docked) {
+    if(M.donorOffline(s,'fridge')) return 'Halden has a seed-stock run. It rides in the galley fridge, and right now that fridge isn’t cooling. The crate only holds for an hour and a half. I could get the fridge going before I sign.';
+    if(!s.tools.includes('voltmeter')) return 'Paid in full. I’ve been eyeing that voltmeter for weeks. A flathead would be handy too. Then there’s Halden’s seed-stock run.';
+    return 'New voltmeter in my kit. Next time I won’t have to guess quite so much. Halden’s seed-stock run is waiting when I am.';
+  }
+  if(s.chapter===2 && !h && !s.running) {
+    const left=M.leg.budget-s.cargo.warm;
+    if(M.donorOffline(s,'fridge') && left>0) return 'The fridge isn’t cooling. The crate has about '+left+' minutes of cold left in it.';
+    if(s.room==='Engineering' && !s.covers.engine.open && /torque/.test(s.lastFailure||''))
+      return 'Same motor that got us to Halden, and now it bogs down like the purifier motor did. Did it wear out overnight, or is something starving it? I’d like a way to tell those apart before I start borrowing parts.';
+  }
   if(s.running && h==='engine') return 'If I back out a screw while she’s running, the panel interlock will kill propulsion. Best stop her first.';
   if(s.running && !h) return lessons.finish[1];
   if(!h) {
@@ -57,6 +76,9 @@ function explain(key) {
   if(power==='tripped') return s.trips[M.sourceOf(h)]+' Well, that got my attention. I can keep working while it’s dead. Six minutes to cool and reset the breaker.';
   if(u.held?.end) return 'I can trace this one back to the bus. If I want the whole lead, I’ll grab it by this end and put it in my pouch.';
   if(h==='bench') {
+    if(id && D[id].kind==='wire' && s.parts[id].loc==='bench tray' && s.parts[id].ohms>.1) return s.tools.includes('flat')?
+      'Green crust on the contact face. My new flathead could scrape that back to bright metal.':
+      'Green crust on the contact face. With a flat blade I could scrape it clean. Without one, this lead is finished.';
     if(s.parts[id]?.loc==='bench tray' && s.identified[id] && s.pin==='pump') {
       const target=M.availableFacts(s,s.pin).find(f=>f.key==='Required torque');
       const rating=M.availableFacts(s,id).find(f=>f.key==='Rated torque');
@@ -69,6 +91,22 @@ function explain(key) {
       'Now I can compare speed and torque. A bench test at the nameplate voltage gives me free-running speed. I’ll pack the part before I leave.' :
       'I can trace a circuit, but I can’t tell the rating just by looking. I’ll check the catalog first.';
     return lessons.bench[1];
+  }
+  if(key==='meter') {
+    const m=/Meter (.+?) → (.+?): (-?[\d.]+) V/.exec(u.cue);
+    if(!m) return (s.probes||[]).length===1?'And the black probe on something else.':lessons.meter[1];
+    const v=Math.abs(Number(m[3]));
+    const along=m[1].slice(-1)===m[2].slice(-1) && m[1].split(' ')[0]!==m[2].split(' ')[0];
+    if(/no load/.test(u.cue)) {
+      if(v<.01 && along) return 'Nothing lost along that lead. But nothing’s flowing either. A bad joint only shows itself with current through it. I could leave the probes on and give it a test pulse.';
+      if(v<.01) return 'Zero. Is there even any supply on this bus right now?';
+      return 'Full supply with nothing flowing. That’s what I’d expect. The question is what happens under load.';
+    }
+    if(along) return v>.5?'That much lost along a single lead? It’s behaving like a resistor, not a wire. Something about that run is bad.':
+      'Barely anything lost along that one. That lead’s doing its job.';
+    if(/bus/.test(m[1]) && /bus/.test(m[2])) return 'The bus holds steady under load. The supply isn’t the problem.';
+    if(v<11) return 'The motor sees less than the bus puts out. Something between the two is eating the difference.';
+    return 'Close to full voltage at the motor under load. If it still bogs down, the problem isn’t what it’s being fed.';
   }
   if(u.held?.id==='collar' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
   if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return 'I’ll try the collar over the shaft sticking out on the right.';

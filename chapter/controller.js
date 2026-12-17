@@ -43,18 +43,55 @@ function perform(a) {
   else if(testing && s.lastFailure) sound('blocked');
   else if(a.type==='test' || testing) sound('spin');
   else sound(a.type==='lift'?'drop':'snap');
-  if(a.type==='move' || (a.type==='start' && s.running)) u.focus=u.selected=null;
-  render();
-  if(tripped) {
-    $('cue').classList.add('blocked');
-    if(arc) $('plate')?.classList.add('arcing');
-  }
-  if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
-  if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
+  const started=a.type==='start' && s.running;
+  if(started) sound('spinup');
+  if(a.type==='move' || started) u.focus=u.selected=null;
+  const update=()=>{
+    render();
+    if(tripped) {
+      $('cue').classList.add('blocked');
+      if(arc) $('plate')?.classList.add('arcing');
+    }
+    if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
+    if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
+    if(started) $('scene').classList.add('spinup');
+  };
+  // Parts and the cover keep their identity across renders, so the browser can
+  // move them between states. Screw turns stay synchronous to keep keyboard focus.
+  if(['open','close','lift','install','transfer','end'].includes(a.type)) transition(update);
+  else update();
   return true;
 }
-
+// FLIP: parts carry a data-key across renders. Measure, render, then play each part
+// from where it was. The live page stays interactive throughout.
+const lift=[{},{offset:.25,transform:'translateY(-2.5%) scale(1.015)',filter:'drop-shadow(0 24px 14px #000c)'},
+  {transform:'translate(6%,-26%) rotate(-5deg) scale(1.05)',opacity:0}];
+function transition(update) {
+  if(reducedMotion.matches) return update();
+  const centre=el=>{const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width||1};};
+  const before=new Map([...document.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,centre(el)]));
+  const oldLid=document.querySelector('.lid');
+  update();
+  for(const el of document.querySelectorAll('[data-key]')) {
+    const was=before.get(el.dataset.key);
+    if(!was) continue;
+    const now=centre(el), dx=was.x-now.x, dy=was.y-now.y, k=was.w/now.w;
+    if(Math.hypot(dx,dy)<1 && Math.abs(k-1)<.02) continue;
+    el.animate([{translate:dx+'px '+dy+'px',scale:k},{translate:'0 0',scale:1}],{duration:360,easing:'cubic-bezier(.3,.75,.25,1)'});
+  }
+  const newLid=document.querySelector('.lid');
+  if(oldLid && !newLid && $('plate')) {
+    // The lid carries its captive screws away. The copy is inert artwork only.
+    oldLid.querySelectorAll('[data-turn],[data-piece]').forEach(el=>el.removeAttribute(el.dataset.turn?'data-turn':'data-piece'));
+    oldLid.classList.add('ghostLid');
+    oldLid.inert=true;
+    $('plate').append(oldLid);
+    oldLid.animate(lift,{duration:520,easing:'cubic-bezier(.45,0,.7,.4)',fill:'forwards'}).onfinish=()=>oldLid.remove();
+  }
+  if(newLid && !oldLid) newLid.animate(lift,{duration:420,easing:'cubic-bezier(.2,.7,.3,1.15)',direction:'reverse'});
+}
 function enter(id) {
+  if(id!==u.focus) s.probes=[];
   u.focus=id;
   u.selected=id;
   u.mode='menu';
@@ -80,6 +117,8 @@ function serviceScene() {
     tools.innerHTML+=B(M.drivers[id].name,'driver:'+id,
       'class="driver" aria-pressed="'+(s.driver===id)+'"');
   }
+  if(s.tools.includes('voltmeter') && c.open && host!=='engine') tools.innerHTML+=B('Voltmeter','driver:voltmeter',
+    'class="driver meter" aria-pressed="'+(s.driver==='voltmeter')+'"');
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
@@ -94,7 +133,7 @@ function serviceScene() {
   }
 }
 function partButton(id) {
-  return `<button class="token" data-piece="${id}">${partArt(id)}<span>${name(id)}</span></button>`;
+  return `<button class="token" data-piece="${id}" data-key="part-${id}">${partArt(id)}<span>${name(id)}</span></button>`;
 }
 function storage() {
   const host=u.focus;
@@ -126,6 +165,7 @@ function workbench() {
     <div class="instrument">
       <small>IDENTIFICATION</small>
       ${B('Check catalog','assess',id?'':'disabled')}
+      ${id && D[id].kind==='wire' && s.tools.includes('flat')?B('Scrape contact · 12 min','clean'):''}
     </div></div>`;
   if(!u.cue) say('Drop a part on the fixture. Pin its sheet and select another to compare.');
 }
@@ -171,17 +211,35 @@ function context() {
     save();
   };
 }
+const toolNames={voltmeter:'Portable voltmeter',flat:'Flathead screwdriver'};
+function dock() {
+  const shop=Object.entries(M.prices).map(([item,cost])=>s.tools.includes(item)?'<span>'+toolNames[item]+' ✓</span>':
+    B('Buy '+toolNames[item].toLowerCase()+' · '+cost+' cr','buy:'+item,s.credits<cost?'disabled':'')).join(' ');
+  const contract=s.chapter?'':'<span>Halden contract: frozen seed stock, carried in the galley fridge. '+
+    (M.donorOffline(s,'fridge')?'<b>The fridge is offline.</b>':'Fridge running.')+'</span>'+B('Take contract · depart','depart','class="primary"');
+  return '<strong>'+(s.chapter===2?'Seed stock delivered':'Cargo delivered')+' · '+s.credits+' cr</strong> '+shop+contract;
+}
+// The meter's two probes clip onto bus sockets or seated plugs. The second probe takes a reading.
+function probeAt(point) {
+  const probes=(s.probes||[]).length===1?[...s.probes]:[];
+  if(!point || probes[0]===point) return;
+  probes.push(point);
+  s.probes=probes;
+  if(probes.length===2) return perform({type:'probe',host:u.focus,probes});
+  say('Red probe on '+M.points[point]+'. Now the black one.');
+  render();
+}
 function render() {
   const host=u.focus;
   document.querySelector('main').classList.toggle('servicing',!!host);
   $('nav').innerHTML=host?B('‹ '+(host==='pump'?'Main engine':s.room),'back')+'<strong>'+name(host)+'</strong>':
     M.rooms.map(r=>`<button data-room="${r}" class="${s.room===r?'active':''}">${r}</button>`).join('');
-  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':'Flight time '+Math.floor(s.time/60)+'h '+s.time%60+'m';
+  $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
+  const crate=s.cargo && !s.docked?' · Crate '+(s.cargo.warm?'warming '+Math.min(s.cargo.warm,M.leg.budget)+'/'+M.leg.budget+' min':'cold'):'';
+  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':'Flight time '+Math.floor(s.time/60)+'h '+s.time%60+'m'+crate;
   $('tools').replaceChildren();
-  if(!host && (s.running || s.docked)) {
-    $('milestone').innerHTML=s.docked?'<strong>Cargo delivered · '+s.credits+' cr</strong> '+
-      (s.tools.includes('voltmeter')?'Voltmeter acquired':B('Buy voltmeter · 80 cr','buy')):B('Continue voyage','voyage','class="primary"');
-  } else $('milestone').replaceChildren();
+  if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"');
+  else $('milestone').replaceChildren();
   scene();
   storage();
   if(s.covers[host]?.open && s.coupling[host]) M.observe(s,s.coupling[host]);
@@ -210,7 +268,9 @@ function run(action) {
     case 'driver':
       s.driver=s.driver===value?null:value;
       u.held=null;
-      say(s.driver?'Hold each screw until it clicks.':'Driver put away.');
+      if(value==='voltmeter') s.probes=[];
+      say(s.driver==='voltmeter'?'Touch the red probe to one contact, then the black probe to another.':
+        s.driver?'Hold each screw until it clicks.':'Tool put away.');
       sound('snap');
       break;
     case 'pin': s.pin=s.pin===value?null:value; say(s.pin?'Reference pinned.':'Reference removed.'); break;
@@ -219,7 +279,11 @@ function run(action) {
     case 'test': return perform({type,id:u.fixture,voltage:Number(value)});
     case 'assess': return perform({type,id:u.fixture});
     case 'move': return perform({type,id:host});
-    case 'pulse': case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage': case 'buy':
+    case 'buy': return perform({type,item:value});
+    case 'depart': return perform({type});
+    case 'clean': return perform({type,host:'bench',id:u.fixture});
+    case 'pulse': return perform({type,host,probes:s.probes?.length===2?s.probes:undefined});
+    case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage':
       return perform({type,host});
   }
   render();
@@ -234,6 +298,8 @@ document.addEventListener('click',e=>{
     return enter(obj==='tester'?'bench':obj);
   }
   if(action) return run(action);
+  if(s.driver==='voltmeter' && u.focus && (el.matches('.plug.seated') || /^(from|to):/.test(el.dataset.drop||'')))
+    return probeAt(targetFor(el));
   if(module) {
     if(module==='pump' && u.selected===module) return enter(module);
     u.selected=module;

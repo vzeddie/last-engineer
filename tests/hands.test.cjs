@@ -151,6 +151,10 @@ test('a fast, low-torque motor can fit yet stall. A different 4 mm drive can del
   assert.ok(v.s.running);
   v.doIt('voyage');
   assert.equal(v.s.credits,240);
+  // The fridge donated its drive, so the crate starts warming the moment it is loaded.
+  v.doIt('depart');
+  assert.equal(v.s.cargo.warm,40);
+  assert.match(v.doIt('start'),/torque/);
 });
 
 test('door lead waits on a shared tray until packed or restored',()=>{
@@ -287,4 +291,139 @@ test('a live shaft guard trips without losing the packed adapter, door lead can 
   v.doIt('door',null,{operation:'salvagePack'});
   assert.equal(v.s.parts.doorLead.loc,'pouch');
   assert.equal(M.powered(v.s),false);
+});
+
+// Chapter One by the cabin fan route, leaving Meridian docked at Halden.
+function deliverByFan() {
+  const v=voyage();
+  v.open('engine');
+  v.open('pump');
+  v.end('pump','ep');
+  v.end('pump','en');
+  v.turnAll('pump','mount');
+  v.lift('pump','old');
+  v.travel('Quarters');
+  v.open('fan');
+  v.end('fan','ap');
+  v.end('fan','an');
+  v.turnAll('fan','mount');
+  v.doIt('lift','fan',{id:'air',dest:'pouch'});
+  v.travel('Workshop');
+  v.travel('Engineering');
+  v.doIt('install','pump',{id:'air'});
+  v.turnAll('pump','mount');
+  v.end('pump','ep','plus');
+  v.end('pump','en','minus');
+  v.doIt('close','pump');
+  v.turnAll('pump','cover');
+  v.doIt('close','engine');
+  v.turnAll('engine','cover');
+  v.doIt('isolate','engine');
+  v.doIt('start');
+  v.doIt('voyage');
+  return v;
+}
+const closeAndStart=v=>{
+  v.doIt('close','pump');
+  v.turnAll('pump','cover');
+  v.doIt('close','engine');
+  v.turnAll('engine','cover');
+  if(v.s.isolated.engine) v.doIt('isolate','engine');
+  return v.doIt('start');
+};
+
+test('chapter two: the drive that got us here bogs down. Only current through the return lead reveals why',()=>{
+  const v=deliverByFan();
+  assert.equal(v.s.credits,240);
+  v.doIt('buy',null,{item:'voltmeter'});
+  assert.throws(()=>v.doIt('buy',null,{item:'voltmeter'}),/unavailable/);
+  assert.match(v.doIt('depart'),/Forty minutes/);
+  assert.equal(v.s.chapter,2);
+  assert.equal(v.s.parts.en.ohms,.8);
+  v.travel('Engineering');
+  assert.match(v.doIt('start'),/torque/);
+  // Backing out a panel costs one minute per screw.
+  const before=v.s.time;
+  v.doIt('isolate','engine');
+  v.turnAll('engine','cover');
+  assert.equal(v.s.time-before,5);
+  v.doIt('open','engine');
+  v.turnAll('pump','cover');
+  v.doIt('open','pump');
+  assert.match(M.facts(v.s,'pump')[0].value,/No scorching/);
+  // Isolated bus reads nothing, idle live bus reads 12 V everywhere: no current, no drop.
+  assert.match(v.doIt('probe','pump',{probes:['from:minus','to:minus']}),/0\.00 V/);
+  v.doIt('isolate','engine');
+  assert.match(v.doIt('probe','pump',{probes:['to:plus','to:minus']}),/12\.00 V/);
+  assert.match(v.doIt('probe','pump',{probes:['from:minus','to:minus']}),/0\.00 V/);
+  v.doIt('isolate','engine');
+  const pulse=v.doIt('pulse','pump',{probes:['to:minus','from:minus']});
+  assert.match(pulse,/torque.*warm plastic.*3\.\d\d V/);
+  assert.match(v.doIt('pulse','pump',{probes:['from:plus','to:plus']}),/0\.04 V/);
+  assert.ok(M.availableFacts(v.s,'en').some(f=>/warm/.test(f.value)));
+  assert.ok(!M.availableFacts(v.s,'ep').some(f=>/warm/.test(f.value)));
+  assert.equal(v.s.cargo.warm,0);
+  // The crust shows only once the motor end is unplugged.
+  v.end('pump','en');
+  M.observe(v.s,'en');
+  assert.ok(M.availableFacts(v.s,'en').some(f=>/crust/.test(f.value)));
+  // A thin fan lead can't carry the drive current.
+  v.end('pump','en',null,'from');
+  v.travel('Quarters');
+  assert.ok(v.s.covers.fan.open);
+  v.doIt('end','fan',{id:'an',end:'from',port:null,dest:'pouch'});
+  v.travel('Workshop');
+  v.travel('Engineering');
+  v.end('pump','an','minus','from');
+  v.end('pump','an','minus');
+  assert.match(v.doIt('pulse','pump'),/current limit/);
+  // The purifier's return lead works, at the cost of clean water.
+  v.end('pump','an');
+  v.end('pump','an',null,'from');
+  v.travel('Galley');
+  v.open('purifier');
+  v.end('purifier','wn');
+  v.doIt('end','purifier',{id:'wn',end:'from',port:null,dest:'pouch'});
+  assert.ok(M.donorOffline(v.s,'purifier'));
+  v.travel('Engineering');
+  v.end('pump','wn','minus','from');
+  v.end('pump','wn','minus');
+  assert.match(v.doIt('pulse','pump'),/Flow steady/);
+  assert.match(closeAndStart(v),/restored/);
+  assert.match(v.doIt('voyage'),/frozen.*300/);
+  assert.equal(v.s.credits,460);
+});
+
+test('chapter two: a flathead scrapes the crust off without a donor, while an open fridge thaws the crate',()=>{
+  const v=deliverByFan();
+  v.doIt('buy',null,{item:'flat'});
+  assert.equal(v.s.credits,210);
+  v.doIt('depart');
+  v.travel('Galley');
+  v.open('fridge');
+  v.travel('Engineering');
+  v.doIt('isolate','engine');
+  v.turnAll('engine','cover');
+  v.doIt('open','engine');
+  v.turnAll('pump','cover');
+  v.doIt('open','pump');
+  assert.throws(()=>v.doIt('probe','pump',{probes:['from:plus','from:minus']}),/meter/);
+  v.end('pump','en');
+  v.doIt('end','pump',{id:'en',end:'from',port:null,dest:'pouch'});
+  v.travel('Workshop');
+  assert.throws(()=>v.doIt('transfer','bench',{id:'ep',dest:'bench tray'}),/loose part/);
+  v.doIt('transfer','bench',{id:'en',dest:'bench tray'});
+  const before=JSON.stringify(v.s);
+  assert.throws(()=>v.doIt('clean','bench',{id:'nope'}),/bench/);
+  assert.equal(JSON.stringify(v.s),before);
+  assert.match(v.doIt('clean','bench',{id:'en'}),/bright/);
+  assert.throws(()=>v.doIt('clean','bench',{id:'en'}),/already bright/);
+  v.pack('bench','en');
+  v.travel('Engineering');
+  v.end('pump','en','minus','from');
+  v.end('pump','en','minus');
+  assert.match(closeAndStart(v),/restored/);
+  assert.ok(v.s.cargo.warm>40 && v.s.cargo.warm<=90);
+  assert.match(v.doIt('voyage'),/thawed.*120/);
+  assert.equal(v.s.credits,330);
 });

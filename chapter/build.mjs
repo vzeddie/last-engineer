@@ -31,6 +31,7 @@ export function chapter(read,classic,menu) {
     <p>Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
     <p>Meridian’s live drives can trip their breaker if you disturb a mount with the circuit connected, remove positive first or reconnect positive last. Follow the actual supply leads. A reset costs six flight minutes and leaves the drive isolated. These rules model the fictional ship only.</p>
     <p>Test pulse checks the exposed pump under load before you close the covers. It uses a separate protected supply.</p>
+    <p>After delivery, the voltmeter reads between any two contacts you tap. Leave the probes on and run a test pulse to read under load.</p>
     <p>In the workshop put a part on the fixture to identify and test it. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
   return head.replace('v0.6','Hands-on')+read('chapter/chapter.css')+'</style></head><body>'+

@@ -137,12 +137,44 @@ main:not(.servicing) #scene {position:relative}
   clip-path:polygon(50% 46%,74% 3%,60% 43%,98% 34%,65% 51%,98% 79%,58% 58%,42% 100%,47% 57%,4% 71%,37% 49%,2% 10%);
   animation:arc .4s ease-out forwards}
 @keyframes arc {from {transform:translate(-50%,-50%) scale(.4)} to {opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
-.flowing .rotor {animation:rotateShaft .11s linear 8;stroke:#b4fff0}
+.flowing .rotor {animation:rotateShaft .09s linear 18;stroke:#b4fff0}
 @keyframes rotateShaft {to {translate:0 25px}}
-.stalled .installed {animation:spinTest .07s linear alternate 6}
+.flowing .installed {animation:hum .04s linear 40 alternate}
+@keyframes hum {to {translate:.5px -.5px}}
+.stalled .installed {animation:spinTest .07s linear alternate 6,strain 1.3s ease-out}
+@keyframes strain {15% {filter:drop-shadow(0 0 2.5cqw #ff6a3d) brightness(1.2)}}
 @media(prefers-reduced-motion:reduce) {
   .arcing::before {display:none}
-  .flowing .rotor,.stalled .installed {animation:none}
+  .flowing .rotor,.flowing .installed,.stalled .installed,#scene.spinup {animation:none}
 }
 .plate .hot i {outline:2px solid #ffbb5c;filter:drop-shadow(0 0 5px #ff95148c)}
 .plate .hot::after {position:absolute;right:-5%;top:1%;content:'ϟ';font:bold 1.2em monospace;color:#ffd789;background:#452d20;border:1px solid #ffa149;border-radius:4px;padding:0 .15em}
+.meter:before {content:'⎓'}
+.plate .probe {pointer-events:none;z-index:7;border-radius:50% 50% 50% 0;font:bold 3cqw/1 ui-monospace,monospace;
+  color:#fff;border:2px solid #f3e6c8;box-shadow:0 3px 6px #000a}
+.probe.red {background:#d9483a}
+.probe.black {background:#1c2229}
+#milestone {flex-wrap:wrap}
+#milestone b {color:#ffd08a}
+
+/* Depth: a lid above the frame, shadows under loose parts, light from the upper left. */
+.plate .lid {position:absolute;inset:0}
+.plate>.art:first-child {translate:calc(var(--tx,0)*-9px) calc(var(--ty,0)*-6px);transition:translate .25s ease-out}
+.plate::after {content:'';position:absolute;inset:0;z-index:8;pointer-events:none;mix-blend-mode:soft-light;border-radius:3%;
+  background:radial-gradient(circle at calc(28% + var(--tx,0)*18%) calc(18% + var(--ty,0)*18%),#fff9,transparent 52%),
+    radial-gradient(ellipse at 50% 55%,transparent 58%,#000c)}
+.plate .installed .partArt,.plate .collar .partArt {filter:drop-shadow(0 .9cqw .6cqw #000b)}
+.plate .plug.seated i {filter:drop-shadow(0 .4cqw .3cqw #000a)}
+.plate .plug.loose i {filter:drop-shadow(0 1.4cqw 1cqw #000a)}
+.token .partArt {filter:drop-shadow(0 3px 2px #0009)}
+.plate .module i {box-shadow:0 6px #111c25,0 0 0 4px #172638,0 1.4cqw 2cqw #000a}
+
+.ghostLid {pointer-events:none;z-index:9}
+#scene.spinup {animation:spinup 1.8s ease-in}
+@keyframes spinup {
+  0% {filter:brightness(.62) saturate(.7)}
+  55% {filter:brightness(.75);translate:0}
+  58% {translate:1px 0} 61% {translate:-1px 1px} 64% {translate:1px -1px} 67% {translate:-1px 0} 70% {translate:0}
+  82% {filter:brightness(1.12) saturate(1.1)}
+  100% {filter:none}
+}
