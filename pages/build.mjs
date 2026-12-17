@@ -14,10 +14,20 @@ const menu = read('pages/menu.html')
 
 // Keep the reference file playable. Replace just the room and selection hooks in the build.
 const voyage = read('index.html')
+  .replace('const def={', "const def={doorLead:{name:'Door control lead',kind:'wire',room:'Workshop',initial:'doorControl',gauge:18,length:0.8,color:'#efb454'},")
+  .replace('loc:d.parent||d.room', 'loc:d.initial||d.parent||d.room')
+  .replace("if(d.kind==='wire'){let host=d.parent", "if(d.kind==='wire'&&d.parent){let host=d.parent")
+  .replace(/^case 'travel':.*$/m, "case 'travel':return travel(s,a.room);case 'door':return serviceDoor(s,a.operation);")
+  .replace("p.loc='Workshop';s.room='Workshop';step(s,10)", "travel(s,'Workshop');p.loc='Workshop';step(s,8)")
+  .replace('const api={def,', () => read('pages/deck.js') +
+    'const api={doors,route,powered,upgradeDeck,fresh:()=>upgradeDeck(fresh()),def,')
+  .replace('colors,fresh,act,', 'colors,act,')
+  .replace('let u={focus:', 'M.upgradeDeck(s);let u={focus:')
+  .replace(/if\(r\)\{command\(\{type:'travel'.*$/m, 'if(r) navigate(r.dataset.room);}')
   .replace('function scene()', 'function serviceScene()')
   .replace('function context()', 'function actionPanel()')
   .replace(/^function record\(s,id,f\).*$/m, () => read('pages/record.js'))
-  .replace(/^function select\(id,x,y\).*$/m, () => read('pages/rooms.js'));
+  .replace(/^function select\(id,x,y\).*$/m, () => read('pages/rooms.js') + read('pages/ship.js'));
 if (!['function serviceScene()', 'function actionPanel()', 'function pixelRoom(', 's.facts.findLast'].every(hook => voyage.includes(hook))) {
   throw Error('The prototype hooks changed. Check the Pages interaction layer.');
 }

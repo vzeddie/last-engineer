@@ -1,6 +1,6 @@
 // Native resolution, two horizontal pixels per step of depth. Coordinates are feet.
 function pixelRoom(canvas, room) {
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   const ink = '#11192c', steel = '#50718a', light = '#92b1b5', cream = '#ffe3ae';
   const amber = '#ffab54', mint = '#75f2d2', rust = '#99493c', dark = '#24344b';
   const accent = { Engineering:'#ed8545', Galley:'#68c3ae', Quarters:'#cd8293', Workshop:'#eabe55' }[room];
@@ -50,9 +50,6 @@ function pixelRoom(canvas, room) {
     }
   }
 
-  ctx.fillStyle='#101829';
-  ctx.fillRect(0,0,480,310);
-  for(let i=0;i<170;i++) rect(i*193%480,(i*i*37+17*i)%310,1+i%2,1,i%3?steel:cream);
   block(240,304,216,216,14,steel,dark,'#192637');
   for(let side of [-1,1]) {
     for(let i=0;i<216;i++) {
@@ -153,6 +150,11 @@ function pixelRoom(canvas, room) {
     glow.addColorStop(1,'#ff973000');
     rect(x-68,28,136,136,glow);
   }
+  // Cut openings in rear bulkheads where the corridors meet this room.
+  for(const door of M.doors.filter(d=>d.to===room)) {
+    const side=deck[door.from][0]>deck[room][0]?1:-1;
+    for(let i=80;i<=136;i++) ctx.clearRect(240+side*i,4+(i>>1),1,72);
+  }
   const layer=document.createElement('canvas');
   layer.width=480;
   layer.height=310;
@@ -252,7 +254,8 @@ function pixelRoom(canvas, room) {
     }
     ctx.restore();
   }
-  function engineer(x,y,t,walking,face) {
+  function engineer(target,x,y,t,walking,face) {
+    const previous=ctx; ctx=target;
     const {skin,hair,shirt}=s.avatar;
     ctx.save();
     ctx.translate(Math.round(x),Math.round(y));
@@ -293,87 +296,27 @@ function pixelRoom(canvas, room) {
     rect(-12,-35,5,7,amber);
     for(const a of [0,7]) rect(a,-32,2,t%39===0?1:4,ink);
     rect(-4,-28,3,2,'#de8462');
-    ctx.restore();
+    ctx.restore(); ctx=previous;
   }
-  return (items,t,x,y,walking,face) => {
+  return { engineer, draw(items,t) {
+    ctx.clearRect(0,0,480,310);
     ctx.drawImage(layer,0,0);
-    const phase=t%24;
-    for(const [x,y] of [[15,68],[364,18],[443,240],[71,271]]) {
-      if(phase<6) {
-        rect(x-1,y,3,1,cream);
-        rect(x,y-1,1,3,cream);
-      }
-    }
     for(const [id,a,b] of items) appliance(id,a,b,t);
-    engineer(x,y,t,walking,face);
-  };
+  }};
 }
 
 let animationFrame, actor, walk;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-function scene() {
-  cancelAnimationFrame(animationFrame);
-  if(u.focus) return serviceScene();
-  const ids=Object.keys(D).filter(k=>s.parts[k].loc===s.room);
-  const slots=ids.length===1?[[240,209]]:ids.length===2?[[157,193],[320,193]]:
-    [[172,150],[307,150],[240,238],[122,206],[360,206]];
-  const items=ids.map((id,i)=>[id,...slots[i]]);
-  const canvas=document.createElement('canvas');
-  canvas.width=480;
-  canvas.height=310;
-  canvas.setAttribute('aria-hidden','true');
-  const stage=document.createElement('div');
-  stage.className='pixelRoom';
-  stage.append(canvas);
-  $('scene').replaceChildren(stage);
-  for(const [id,x,y] of items) {
-    const [w,h]=({engine:[172,126],bed:[120,72],fridge:[76,108],fan:[62,84],
-      purifier:[74,90],bench:[110,92],tester:[74,56]})[id];
-    const hit=document.createElement('button');
-    hit.className='machine';
-    hit.dataset.obj=id;
-    hit.dataset.x=x;
-    hit.dataset.y=y;
-    hit.style.cssText='left:'+((x-w/2)/4.8)+'%;top:'+((y-h)/3.1)+'%;width:'+(w/4.8)+'%;height:'+(h/3.1)+'%';
-    const tag=document.createElement('span');
-    tag.textContent=name(id);
-    hit.append(tag);
-    stage.append(hit);
-  }
-  if(!actor || actor.room!==s.room || u!==actor.owner) {
-    const arriving=actor && actor.room!==s.room && u===actor.owner;
-    actor={room:s.room,owner:u,x:240,y:arriving?290:269,face:1};
-    walk=arriving ? {x:240,y:290,toX:240,toY:269,at:performance.now(),duration:320} : null;
-  }
-  const draw=pixelRoom(canvas,s.room);
-  let last=-1;
-  function frame(now) {
-    const tick=Math.floor(now/85);
-    if(reducedMotion.matches ? last===-1 || walk : last!==tick) {
-      last=tick;
-      if(walk) {
-        const p=reducedMotion.matches?1:Math.max(0,Math.min(1,(now-walk.at)/walk.duration));
-        actor.x=walk.x+(walk.toX-walk.x)*p;
-        actor.y=walk.y+(walk.toY-walk.y)*p;
-        if(p===1) walk=null;
-      }
-      draw(items,reducedMotion.matches?4:tick,actor.x,actor.y,!!walk,actor.face);
-    }
-    animationFrame=requestAnimationFrame(frame);
-  }
-  frame(performance.now());
-}
-
 function select(id,x,y) {
   u.selected=id;
   u.mode='menu';
   u.wire=null;
   u.port=null;
   if(!u.focus && x) {
-    const toX=+x+(+x>240?-32:32),toY=+y+28;
+    const [toX,toY]=world(s.room,+x+(+x>240?-32:32),+y+28);
     if(actor.x===toX && actor.y===toY) walk=null;
     else {
-      actor.face=toX>+x?-1:1;
+      actor.face=+x>240?1:-1;
       walk={x:actor.x,y:actor.y,toX,toY,at:performance.now(),
         duration:Math.min(480,Math.hypot(toX-actor.x,toY-actor.y)*4)};
     }
@@ -385,6 +328,7 @@ function select(id,x,y) {
 
 function context() {
   const id=u.selected;
+  if(u.mode==='door') return doorPanel();
   if(u.mode!=='menu' || !D[id] || (!D[id].slots && !D[id].room)) return actionPanel();
   // Keep physical actions within reach while the existing inspector handles tabs and pins.
   actionPanel();

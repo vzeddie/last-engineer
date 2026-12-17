@@ -4,9 +4,13 @@ A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery
 
 ## Play on GitHub Pages
 
-Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Select an appliance to see visible observations alongside its actions. The four pixel-art rooms support automatic walking and reduced motion. Service close-ups retain the original diagrams. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
+Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Select an appliance to see visible observations alongside its actions. The four pixel-art rooms share one deck. Select a dim room or its navigation button to walk there automatically. Reduced motion skips the animation and preserves travel costs. Service close-ups retain the original diagrams. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
 
 Progress stays in the current browser and origin. The trial and voyage have independent saves. The JSON download is an export for keeping a copy. Import and cloud sync are unavailable. The downloaded HTML runs the voyage separately and does not carry over the online save.
+
+### Try the shortcut
+
+In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. The 18 AWG lead goes into the pouch and can be used in the pump. Return it to the pouch to reconnect the controls from either side. Existing voyage saves get one installed lead automatically.
 
 ### Publishing
 

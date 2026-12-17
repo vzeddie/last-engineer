@@ -76,6 +76,16 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   await page.getByRole('link', { name: /Return to voyage/ }).click();
   await page.waitForURL(home);
   assert.equal(await page.innerText('[data-room].active'), 'Galley');
+  await click('Workshop');
+  await click('Door controls');
+  await click('Salvage control lead');
+  await page.reload();
+  await click('Quarters');
+  assert.match(await page.innerText('#cue'), /Workshop → Engineering → Galley → Quarters · 6 min/);
+  await click('Door controls');
+  await click('Reconnect lead');
+  await click('Workshop');
+  assert.match(await page.innerText('#cue'), /Quarters → Workshop · 2 min/);
   const voyage = await browser.newPage();
   voyage.on('pageerror', e => errors.push(e.message));
   voyage.setDefaultTimeout(3000);
