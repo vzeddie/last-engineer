@@ -1,4 +1,4 @@
-import { equipment, record } from './observations.mjs';
+import { equipment, observe, record } from './observations.mjs';
 import { fresh, catalog } from './fixture.mjs';
 import { load, execute, acquire, operating, visibleFasteners, assistRemoval } from './model.mjs';
 
@@ -68,6 +68,10 @@ function render(message = '') {
   el('layer').textContent = open ? 'MOTOR MOUNT' : 'SERVICE COVER';
   el('message').textContent = message || (isolated ? '' : 'Isolate power before servicing.');
   el('name').textContent = equipment[state.profile].name;
+  const visible = observe(state);
+  el('observation').textContent = visible.filter(f => !f.source.includes('marking')).map(f => f.detail).join(' ');
+  const next = record(log, state);
+  if (next.length !== log.length) updateLog(next, false);
   const toolName = id => catalog.toolNames[id];
   el('kit').textContent = 'Carrying · ' + tools.map(toolName).join(', ');
   for (const id of Object.keys(catalog.tools)) {
@@ -145,15 +149,14 @@ function showLog() {
   if (!log.length) el('entries').textContent = 'Inspect a machine to record evidence.';
 }
 
-function updateLog(next) {
+function updateLog(next, reveal = true) {
   log = next;
   showLog();
-  el('journal').open = true;
+  if (reveal) el('journal').open = true;
   try { localStorage.setItem(journalKey, JSON.stringify(log)); }
   catch { el('message').textContent = 'Journal is in memory only.'; }
 }
 
-el('inspect').onclick = () => updateLog(record(log, state));
 el('clear').onclick = () => updateLog([]);
 showLog();
 el('profile').onchange = selectFixture;

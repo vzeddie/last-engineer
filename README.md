@@ -4,7 +4,7 @@ A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery
 
 ## Play on GitHub Pages
 
-Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
+Once deployed, [play The Last Engineer](https://vzeddie.github.io/last-engineer/). The voyage starts immediately. Select an appliance to see visible observations alongside its actions. The four pixel-art rooms support automatic walking and reduced motion. Service close-ups retain the original diagrams. Open **Menu** for settings, help, save download, the [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) and **About**. About includes build details, AI disclosure, release notes and a standalone voyage download.
 
 Progress stays in the current browser and origin. The trial and voyage have independent saves. The JSON download is an export for keeping a copy. Import and cloud sync are unavailable. The downloaded HTML runs the voyage separately and does not carry over the online save.
 
@@ -69,7 +69,7 @@ Operating status checks assembly, shaft fit, condition and polarity. Load calcul
 
 From the repository root run `python3 -m http.server 8080 --bind 127.0.0.1 --directory experiments/assembly` and open the server root in a modern browser with JSON module support. This trial has separate local saves per fixture. It never reads or writes the v0.6 voyage. Version 1 assembly snapshots migrate to the basic fixture with starter tools.
 
-Use **Inspect and record** on the cabin fan, then open its cover and inspect again. The field journal preserves observations across machines and offers optional explanations. Check another machine's exterior and predict what might be inside. **Test controls** simulates tool rewards. Resetting a fixture preserves your shared kit and journal.
+Select the cabin fan, then open its cover. Visible observations appear automatically. The field journal preserves observations across machines and offers optional explanations. Check another machine's exterior and predict what might be inside. **Test controls** simulates tool rewards. Resetting a fixture preserves your shared kit and journal.
 
 | Equipment | Trial hardware |
 | --- | --- |

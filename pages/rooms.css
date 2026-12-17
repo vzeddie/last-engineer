@@ -1,0 +1,8 @@
+.pixelRoom {position:relative;max-width:820px;margin:auto}
+.pixelRoom canvas {display:block;image-rendering:pixelated;width:100%}
+.pixelRoom .machine {position:absolute;border:0;background:transparent;padding:0;border-radius:0}
+.machine span {position:absolute;left:50%;transform:translateX(-50%);bottom:100%;white-space:nowrap;background:#101829;color:#ffe1a6;padding:4px 8px;opacity:0}
+.machine:is(:hover,:focus-visible) {outline:2px dashed #ffe1a6;outline-offset:3px}
+.machine:is(:hover,:focus-visible) span {opacity:1}
+#scene:has(.pixelRoom) {background:#101829}
+.autoSheet {border-top:1px solid #516674;margin-top:.8rem;padding-top:.8rem}
