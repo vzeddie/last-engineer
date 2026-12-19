@@ -1,0 +1,42 @@
+/* Both 1254px atlases have the open bay above the lid and motor. */
+.plate.fan,.plate.purifier {overflow:hidden;border-radius:1cqw;background-repeat:no-repeat}
+.plate.fan {aspect-ratio:2;background:var(--quarters) top/100% 200%}
+.plate.purifier {aspect-ratio:1254/565;background:var(--filtration) top/100% 222%}
+.fan .lid::before,.purifier .lid::before {
+  content:'';position:absolute;pointer-events:none
+}
+.fan .lid::before {
+  inset:1% 21.1% 0 20.6%;
+  background:var(--quarters) 3.8% 91.9%/221.6% 222.7%;
+  mask:var(--quarters) 3.8% 91.9%/221.6% 222.7%;
+  mask-mode:luminance;
+  filter:brightness(1.4)
+}
+.fan .behindGuard {pointer-events:none;filter:brightness(.64)}
+.purifier .lid::before {
+  inset:11% 2.8% 12% 44%;
+  background:var(--filtration) 2.25% 97.5%/212% 195%;
+  border-radius:14%/17%;box-shadow:0 .8cqw 1cqw #000b
+}
+:is(.purifier,.fan) .vacant {background:#131819a6}
+.motorSprite.air {
+  background:var(--quarters) 94.65% 80.85%/230.5% 375.5%;
+  clip-path:polygon(0 38%,6% 13%,14% 4%,17% 0,65% 0,68% 5%,73% 6%,79% 31%,79% 44%,100% 44%,100% 55%,79% 55%,79% 68%,73% 93%,66% 94%,64% 100%,16% 100%,14% 95%,6% 92%,0 66%)
+}
+.motorSprite.water {
+  background:var(--filtration) 96.2% 78.4%/221% 403.2%;
+  clip-path:polygon(0 24%,6% 15%,7% 2%,78% 0,81% 18%,86% 26%,87% 42%,100% 42%,100% 57%,87% 57%,86% 75%,81% 84%,78% 99%,7% 100%,6% 85%,0 74%)
+}
+/* The intake points left. Keep nameplates readable on reversed housings. */
+:is(.purifier,.fridge) .installed .motorSprite:not(.cold) {transform:scaleX(-1)}
+:is(.purifier,.fridge) .installed .motorSprite:not(.cold)::after {
+  content:attr(data-rating);position:absolute;left:30%;top:39%;width:30%;height:20%;
+  display:grid;place-items:center;transform:scaleX(-1);font:bold 8cqw monospace;
+  background:#e8cc99;color:#2d2316;box-shadow:inset 0 0 3px #4b3625;border-radius:10%
+}
+:is(.purifier,.fridge) .installed .motorSprite.air::after {left:27%}
+:is(.purifier,.fridge) .installed .motorSprite.old::after {left:17%;width:25%;height:15%;top:41%}
+
+.behindGuard .motorSprite {width:100%;height:100%}
+.purifier .stamp {left:22%}
+.purifier .stamp::after {left:70%}

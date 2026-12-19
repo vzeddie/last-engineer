@@ -37,14 +37,14 @@
   clip-path:polygon(0 41%,4% 38%,6% 26%,10% 25%,14% 14%,41% 12%,43% 1%,57% 1%,59% 12%,81% 12%,89% 20%,93% 41%,100% 43%,100% 56%,92% 56%,89% 76%,82% 87%,59% 88%,57% 99%,43% 99%,41% 88%,16% 88%,10% 77%,6% 77%,4% 62%,0 60%)
 }
 .motorSprite.old {background-image:var(--burnt)}
-.installed .motorSprite.water,.pumpPreview .motorSprite.water {filter:hue-rotate(186deg)}
+
 .installed .motorSprite {height:100%;width:100%}
-.plate:is(.pump,.fridge) .plug,.plate:is(.pump,.fridge) .socket {min-width:0;min-height:0;width:9% !important;height:14% !important}
-.plate:is(.pump,.fridge) .socket {background:radial-gradient(circle,#130f0a 0 20%,#cba16c 22% 31%,#241809 34% 39%,transparent 40%)}
-.plate:is(.pump,.fridge) .plug i {height:58%;width:75%;background:linear-gradient(#fff5,transparent 25%,#0005 80%),repeating-linear-gradient(90deg,transparent 0 8%,#1114 8% 12%),var(--coat);border:1px solid #201410;box-shadow:0 3px 4px #000b,inset 2px 0 #ffffff33}
-.plate:is(.pump,.fridge) .plug.loose i {box-shadow:6px 0 #d59a55,0 4px 4px #000a}
-:is(.pump,.fridge) .polarity {font-size:3cqw;color:#fff1cc}
-:is(.pump,.fridge) .shaft:not(.possible) {border-color:transparent}
+.plate:is(.pump,.fridge,.fan,.purifier) .plug,.plate:is(.pump,.fridge,.fan,.purifier) .socket {min-width:0;min-height:0;width:9% !important;height:14% !important}
+.plate:is(.pump,.fridge,.fan,.purifier) .socket {background:radial-gradient(circle,#130f0a 0 20%,#cba16c 22% 31%,#241809 34% 39%,transparent 40%)}
+.plate:is(.pump,.fridge,.fan,.purifier) .plug i {height:58%;width:75%;background:linear-gradient(#fff5,transparent 25%,#0005 80%),repeating-linear-gradient(90deg,transparent 0 8%,#1114 8% 12%),var(--coat);border:1px solid #201410;box-shadow:0 3px 4px #000b,inset 2px 0 #ffffff33}
+.plate:is(.pump,.fridge,.fan,.purifier) .plug.loose i {box-shadow:6px 0 #d59a55,0 4px 4px #000a}
+:is(.pump,.fridge,.fan,.purifier) .polarity {font-size:3cqw;color:#fff1cc}
+:is(.pump,.fridge,.fan,.purifier) .shaft:not(.possible) {border-color:transparent}
 .pump .vacant {background:#11202966;border-color:#92a5a88c}
 @media(prefers-reduced-motion:no-preference) {
   .engine[data-bus=live][data-running=false]::before {animation:faultLamp 1.4s ease-in-out infinite alternate}

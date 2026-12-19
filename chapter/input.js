@@ -139,6 +139,7 @@ function release() {
   clearInterval(gesture.ratchet);
   gesture.el.classList.remove('turning','pulling');
   gesture.ghost?.remove();
+  if(gesture.lid) gesture.lid.style.translate='';
   for(const el of gesture.tethered||[]) el.style.translate='';
   document.querySelectorAll('.aim').forEach(el=>el.classList.remove('aim'));
   if(gesture.paths) gesture.paths.forEach(([path,d])=>path.setAttribute('d',d));
@@ -190,6 +191,12 @@ function movePointer(e) {
   const dx=e.clientX-g.x, dy=e.clientY-g.y;
   if(!g.ghost && Math.hypot(dx,dy)<7) return;
   const {piece,end}=g.el.dataset;
+  if(piece==='cover' && lidMotion[u.focus]) {
+    if(reducedMotion.matches || s.covers[u.focus].screws.some(Boolean)) return;
+    g.lid=g.el.closest('.lid');
+    g.lid.style.translate=dx+'px '+dy+'px';
+    return;
+  }
   // Keep the motor and attached plugs together until the last restraint is clear.
   if(g.el.classList.contains('installed')) {
     if(!g.tethered) {
@@ -250,7 +257,15 @@ function finish(e) {
   if(!g || g.pointer!==e.pointerId) return;
   const {piece,end,turn}=g.el.dataset;
   const target=g.ghost?targetFor(document.elementFromPoint(e.clientX,e.clientY)):null;
+  // Let the departing lid keep its dragged position. Cancellation always
+  // restores it via release(), including on a lost pointer or window blur.
+  const lid=g.lid;
+  g.lid=null;
   release();
+  if(lid) {
+    if(!perform({type:'open',host:u.focus})) lid.style.translate='';
+    return;
+  }
   if(turn) return feedback('Keep holding until the screw clicks into place.');
   drop(piece,end,target,!!(g.ghost||g.tethered));
 }
