@@ -45,7 +45,7 @@ function motorArt(id) {
 }
 
 function partArt(id) {
-  if(id==='old') return motorArt(id);
+  if(id==='old' || id==='cold') return motorArt(id);
   const d=D[id];
   const body=d.kind==='wire'?
     `<path d="M12 64C15 6 118 8 115 48S42 94 38 44 133 10 152 49" fill="none" stroke="${d.color}" stroke-width="9"/><path d="M12 58v17m140-32v17" stroke="#f5cd80" stroke-width="12"/>`:
@@ -78,7 +78,7 @@ function screw(group,i,x,y,tight) {
     data-turn="${group}:${i}" title="${title}" aria-label="${title}"><i></i></button>`;
 }
 function hatch(host) {
-  if(host==='engine' || host==='pump') return engineCover(host);
+  if(serviceCovers[host]) return illustratedCover(host);
   const points=[[65,63],[655,311],[655,63],[65,311]];
   const screws=s.covers[host].screws;
   return machinery()+`<div class="lid">`+lid(host)+
@@ -89,10 +89,13 @@ function hatch(host) {
 
 // Art landmarks in plate coordinates. The lid travels separately from the
 // chassis so opening it leaves the hoses, feet and fault lamp in place.
-function engineCover(host) {
-  const outer=host==='engine';
-  const points=outer?[[62,105],[661,275],[660,105],[62,275]]:[[123,243],[438,63]];
-  const bounds=outer?[360,190,490,163]:[310,176,270,178];
+const serviceCovers={
+  engine:{points:[[62,105],[661,275],[660,105],[62,275]],bounds:[360,190,490,163]},
+  pump:{points:[[123,243],[438,63]],bounds:[310,176,270,178]},
+  fridge:{points:[[44,105],[676,288],[676,105],[44,288]],bounds:[360,196,548,182]}
+};
+function illustratedCover(host) {
+  const {points,bounds}=serviceCovers[host];
   const screws=s.covers[host].screws;
   const ready=screws.every(tight=>!tight);
   return `<div class="lid">
@@ -115,12 +118,15 @@ function engineInterior() {
 const signs=['plus','minus'];
 const symbol=port=>port==='plus'?'+':'−';
 function socket(end,port) {
+  if(u.focus==='fridge') return [end==='from'?502:433,port==='plus'?156:215];
   if(u.focus==='pump') {
     return end==='from'?[135,port==='plus'?201:144]:[216,port==='plus'?225:118];
   }
   return [end==='from'?94:351,port==='plus'?123:253];
 }
-const cablePath=([x,y],[a,b])=>`M${x},${y} C${x+42},${y+50} ${a-45},${b+50} ${a},${b}`;
+const cablePath=([x,y],[a,b])=>u.focus==='fridge'?
+  `M${x},${y} C${x-10},${y+36} ${a+10},${b+36} ${a},${b}`:
+  `M${x},${y} C${x+42},${y+50} ${a-45},${b+50} ${a},${b}`;
 function cable(id,e,slot) {
   const pump=e.host==='pump';
   const color=pump && id==='en'?'#302d32':pump && id==='ep'?'#c8291d':D[id].color;
@@ -131,6 +137,11 @@ function cable(id,e,slot) {
     const free=e.from?to:from;
     free[0]=slot%2?260:155;
     free[1]=slot<2?48:326;
+  }
+  if(e.host==='fridge' && (!e.from || !e.terminal)) {
+    const free=e.from?to:from;
+    free[0]=slot%2?585:496;
+    free[1]=slot<2?83:300;
   }
   const path=cablePath(from,to);
   const wire=plate(`<g data-cable="${id}" fill="none" stroke-linecap="round">
@@ -143,14 +154,21 @@ function cable(id,e,slot) {
     aria-label="${name(id)} · ${end==='from'?'supply':'motor'} ${port?symbol(port):'loose'}${hot?' · live positive':''}"><i></i></button>`;
   return [wire,grip('from',from,e.from)+grip('to',to,e.terminal)];
 }
+// Each service bay has its own component footprint and fastener pattern.
+const driveLayouts={
+  pump:{body:[353,178,320,227],empty:[355,178,223,165],feet:[[356,83],[356,271]],shaft:[511,177,62,68],adapter:[511,177,74,67]},
+  fridge:{body:[341,207,226,154],empty:[355,207,175,156],feet:[[299,269],[414,269]],shaft:[247,196,63,70],adapter:[247,196,78,66]},
+  standard:{body:[487,190,257,172],empty:[465,190,211,174],feet:[[466,69],[466,311]],shaft:[611,190,92,96],adapter:[607,190,120,94]}
+};
 function drive(host) {
+  const layout=driveLayouts[host]||driveLayouts.standard;
   const motor=M.motorAt(s,host), collar=s.coupling[host];
   const power=M.powerState(s,host);
   const busColor={live:'#ffbb62',isolated:'#91d7c9',tripped:'#ff8362'}[power];
   const wires=Object.entries(s.edges).filter(([,e])=>e.host===host);
   const links=wires.map(([wire,e],i)=>cable(wire,e,i));
   const pump=host==='pump';
-  let html=pump?'':machinery()+plate(`
+  let html=driveLayouts[host]?'':machinery()+plate(`
     <rect x="48" y="67" width="92" height="240" rx="10" fill="#3e5764" stroke="#0b1721" stroke-width="6"/>
     <rect x="341" y="87" width="231" height="206" rx="20" fill="#203542" stroke="#5c7a85" stroke-width="6"/>
     <rect x="423" y="39" width="86" height="302" rx="12" fill="#647e89" stroke="#101d28" stroke-width="6"/>
@@ -160,19 +178,20 @@ function drive(host) {
     </g><g fill="${busColor}">
     <circle cx="48" cy="341" r="7"/><text x="63" y="348" font-size="23" font-family="monospace" font-weight="bold">${power.toUpperCase()}</text></g>
     <path class="rotor" d="M634 157H662M634 186H662M634 215H662" stroke="#ffd59f" stroke-width="5"/>`);
-  html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${pump?at(353,178,320,227):at(487,190,257,172)}" data-key="part-${motor}">${pump?motorArt(motor):partArt(motor)}</button>`:
-    `<button class="anchor vacant" data-drop="mount" style="${pump?at(355,178,223,165):at(465,190,211,174)}">Empty mount</button>`;
+  html+=motor?`<button class="anchor installed" data-piece="${motor}" aria-label="${name(motor)}" style="${at(...layout.body)}" data-key="part-${motor}">${pump?motorArt(motor):partArt(motor)}</button>`:
+    `<button class="anchor vacant" data-drop="mount" style="${at(...layout.empty)}">Empty mount</button>`;
   if(motor) {
-    html+=s.mounts[host].map((tight,i)=>screw('mount',i,pump?356:466,pump?(i?271:83):(i?311:69),tight)).join('');
-    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="${name(collar)}" style="${pump?at(511,177,74,67):at(607,190,120,94)}" data-key="part-${collar}">${partArt(collar)}
+    html+=s.mounts[host].map((tight,i)=>screw('mount',i,...layout.feet[i],tight)).join('');
+    html+=collar?`<button class="anchor collar" data-piece="${collar}" aria-label="${name(collar)}" style="${at(...layout.adapter)}" data-key="part-${collar}">${partArt(collar)}
       <span class="stamp">ADAPTER<br>${D[collar].bores.join(' ↔ ')} mm</span></button>`:
-      '<button class="anchor shaft" data-drop="shaft" aria-label="Fit shaft adapter" style="'+(pump?at(511,177,62,68):at(611,190,92,96))+'"></button>';
+      '<button class="anchor shaft" data-drop="shaft" aria-label="Fit shaft adapter" style="'+at(...layout.shaft)+'"></button>';
   }
   for(const end of motor?['from','to']:['from']) for(const port of signs) {
     const [x,y]=socket(end,port);
-    const signY=pump?y+(port==='plus'?43:-43):y+(port==='plus'?-51:51);
+    const signX=host==='fridge' && port==='minus' && end==='to'?x+20:x;
+    const signY=pump?y+(port==='plus'?43:-43):y+(port==='plus'?-1:1)*(host==='fridge'?39:51);
     html+=`<button class="anchor socket" style="${at(x,y,76,76)}" data-drop="${end}:${port}" aria-label="${end==='from'?'Supply':'Motor'} ${symbol(port)}"></button>
-      <b class="anchor polarity" style="${at(x,signY,44,38)}">${symbol(port)}</b>`;
+      <b class="anchor polarity" style="${at(signX,signY,44,38)}">${symbol(port)}</b>`;
   }
   const probes=(s.probes||[]).map((point,i)=>{
     const [end,port]=point.split(':');
