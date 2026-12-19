@@ -49,16 +49,29 @@ const plug=id=>'[data-piece='+id+'][data-end=to]';
 test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, workshop and reassembly',async t=>{
   const {p,click,act,state,screws,drag}=await open(t);
   await click('[data-obj=engine]');
+  // Decode the actual embedded artwork, including the independent lid layer.
+  const texture=async (selector,pseudo=null)=>p.locator(selector).evaluate(async (node,pseudo)=>{
+    const url=getComputedStyle(node,pseudo).backgroundImage;
+    if(!url.startsWith('url("data:image/webp;base64,')) return false;
+    const image=new Image();
+    image.src=url.slice(5,-2);
+    await image.decode();
+    return image.naturalWidth>0;
+  },pseudo);
+  assert.ok(await texture('.engine .lid','::before'));
   await click(turn);
   assert.match(await p.innerText('#cue'),/screwdriver/);
   await act('driver:ph2');
   await screws('cover',4);
   await click('.hatch');
+  assert.ok(await texture('.plate.engine'));
   await click('[data-module=pump]');
   await act('pin:pump');
   await act('pump');
   await screws('cover',2);
   await click('.hatch');
+  assert.ok(await texture('.plate.pump'));
+  assert.ok(await texture('.installed .motorSprite.old'));
   await drag('.installed',tray);
   assert.match(await p.innerText('#cue'),/tugging/);
   await drag(plug('ep'),tray);
@@ -73,7 +86,9 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await drag('.installed',tray);
   assert.equal((await state()).parts.old.loc,'tray:pump');
   await p.reload();
+  assert.equal(await p.locator('#plate .motorSprite').count(),0);
   await act('back');
+  assert.ok(await p.isVisible('.pumpPreview'));
   await act('back');
   await click('[data-room=Quarters]');
   await click('[data-obj=fan]');
@@ -103,6 +118,7 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await click('[data-module=pump]');
   await click('[data-module=pump]');
   await drag('[data-piece=air]','[data-drop=mount]');
+  assert.ok(await texture('.installed .motorSprite.air'));
   await screws('mount',2);
   await drag(plug('ep'),'[data-drop="to:plus"]');
   await click(plug('en'));

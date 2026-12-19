@@ -123,7 +123,7 @@ function serviceScene() {
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
   const body=!c.open?hatch(host):host==='engine'?engineInterior():drive(host);
-  $('scene').innerHTML='<div id="plate" class="plate '+host+'">'+body+'</div>';
+  $('scene').innerHTML=`<div id="plate" class="plate ${host}" data-bus="${power}" data-running="${s.running}">${body}</div>`;
   if(!u.cue) {
     if(tripped) say(s.trips[M.sourceOf(host)]+' Breaker tripped.');
     else if(power==='live') say('Live bus · Exposed contacts can arc.');
