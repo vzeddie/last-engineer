@@ -64,7 +64,11 @@ function perform(a) {
 }
 // FLIP: parts carry a data-key across renders. Measure, render, then play each part
 // from where it was. The live page stays interactive throughout.
-const lift=[{},{offset:.25,transform:'translateY(-2.5%) scale(1.015)',filter:'drop-shadow(0 24px 14px #000c)'},
+const lidMotion={
+  fan:[{},{offset:.4,transform:'scale(1.12) rotate(5deg)'},{transform:'translate(-35%,12%) scale(1.17) rotate(-14deg)',opacity:0}],
+  purifier:[{},{offset:.35,transform:'translateY(-4%)'},{transform:'translate(46%,-5%) rotate(4deg)',opacity:0}]
+};
+const defaultLift=[{},{offset:.25,transform:'translateY(-2.5%) scale(1.015)',filter:'drop-shadow(0 24px 14px #000c)'},
   {transform:'translate(6%,-26%) rotate(-5deg) scale(1.05)',opacity:0}];
 function transition(update) {
   if(reducedMotion.matches) return update();
@@ -80,6 +84,7 @@ function transition(update) {
     el.animate([{translate:dx+'px '+dy+'px',scale:k},{translate:'0 0',scale:1}],{duration:360,easing:'cubic-bezier(.3,.75,.25,1)'});
   }
   const newLid=document.querySelector('.lid');
+  const lift=lidMotion[u.focus]||defaultLift;
   if(oldLid && !newLid && $('plate')) {
     // The lid carries its captive screws away. The copy is inert artwork only.
     oldLid.querySelectorAll('[data-turn],[data-piece]').forEach(el=>el.removeAttribute(el.dataset.turn?'data-turn':'data-piece'));

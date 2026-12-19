@@ -109,7 +109,7 @@ function explain(key) {
     return 'Close to full voltage at the motor under load. If it still bogs down, the problem isn’t what it’s being fed.';
   }
   if(u.held?.id==='collar' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
-  if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return h==='fridge'?'The shaft sticks out toward the coils. I’ll try the collar there.':'I’ll try the collar over the shaft sticking out on the right.';
+  if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return h==='purifier'?'The adapter goes over the shaft on the filter side.':h==='fridge'?'The shaft sticks out toward the coils. I’ll try the collar there.':'I’ll try the collar over the shaft sticking out on the right.';
   if(u.held && s.parts[u.held.id].loc===h && D[id].kind==='coupler') return 'Two different bores. Four millimetres on one end and five on the other. That little brass adapter might be worth more to me than the motor.';
   if(u.held && s.parts[u.held.id].loc===M.trays(h)) return 'I’ll tap the pouch to pack this, or leave it right here. I can come back for it later.';
   if(u.held && s.parts[u.held.id].loc==='pouch') return 'I can drop this on the tray or tap the spot it belongs in.';
@@ -130,8 +130,10 @@ function explain(key) {
     if(securing && c.screws.every(Boolean)) return h==='pump'?
       'Inner cover secure. I’ll go back to the main engine and seat the outer panel.' :
       'The panel’s tight. I can reconnect power now.';
-    if(securing) return 'The raised screws with the little arrows are loose. I’ll hold the driver on each one to snug it down.';
+    if(securing) return 'The raised screws with the gold rims are loose. I’ll hold the driver on each one to snug it down.';
     if(!s.driver) return 'Just one screwdriver in my kit. Good thing these are Phillips heads. I’ll pick it up and hold it on a screw until I hear the click.';
+    if(c.screws.every(x=>!x) && h==='fan') return 'The guard’s loose. I can lift it by the wing badge.';
+    if(c.screws.every(x=>!x) && h==='purifier') return 'That lid should come away now. I’ll leave the filter bowls alone.';
     if(c.screws.every(x=>!x)) return 'That’s all the screws loose. I can lift the cover by its handle now.';
     return 'The screws stay in the cover. I’ll hold the Phillips on each one until it backs out, then lift the panel.';
   }
@@ -167,6 +169,7 @@ function explain(key) {
     const motor=M.motorAt(s,h);
     const attached=Object.values(s.edges).filter(e=>e.to===motor);
     if(attached.length===1) return 'One plug left on the motor. I’ll leave the far end where it is.';
+    if(attached.length && h==='purifier') return 'Those leads run from the brass posts to the motor. I’ll pull the motor ends, negative first.';
     if(attached.length && h==='fridge') return 'The motor plugs are just left of that cream terminal block. Negative first, then positive.';
     if(attached.length) return 'The motor plugs are on the right. Negative off first, then positive. I’ll tug them free or tap them out. The other ends can stay put.';
     if(s.parts[motor].bolts) return 'Leads clear. I’ll hold the driver on the mounting screws above and below the motor.';

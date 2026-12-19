@@ -92,10 +92,19 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await act('back');
   await click('[data-room=Quarters]');
   await click('[data-obj=fan]');
+  assert.ok(await texture('.fan .lid','::before'));
+  assert.ok(await texture('.behindGuard .motorSprite.air'));
+  assert.equal(await p.locator('#plate [data-piece=air], #plate .plug').count(),0);
   assert.equal(await p.locator('[data-piece=old]').count(),0);
   await act('isolate');
   await screws('cover',2);
-  await click('.hatch');
+  const guard=await p.locator('.hatch').boundingBox();
+  await p.mouse.move(guard.x+guard.width/2,guard.y+guard.height/2);
+  await p.mouse.down();
+  await p.mouse.move(guard.x,guard.y);
+  assert.ok(await p.locator('.lid').evaluate(el=>!!el.style.translate));
+  await p.mouse.up();
+  assert.ok(await texture('.fan .installed .motorSprite.air'));
   await click(plug('ap'));
   await click(plug('an'));
   await screws('mount',2);
@@ -340,4 +349,28 @@ test('screw backs out in strokes and seats in reverse',async t=>{
   assert.equal(await motion(),'reverse');
   await p.waitForSelector(turn+'.tight');
   await p.keyboard.up('Space');
+});
+
+
+test('phone salvage leaves the purifier empty and the blue motor in the pouch',async t=>{
+  const {p,click,act,state,screws}=await open(t,true);
+  await click('[data-room=Galley]');
+  await click('[data-obj=purifier]');
+  await act('driver:ph2');
+  await act('isolate');
+  await screws('cover',2);
+  await click('.hatch');
+  assert.ok(await p.isVisible('.purifier .installed .motorSprite.water'));
+  await click(plug('wn'));
+  await click(plug('wp'));
+  await click('[data-piece=collar]');
+  await click(tray+' button');
+  await screws('mount',2);
+  await click('.installed');
+  await click(pouch+' button');
+  assert.equal((await state()).parts.water.loc,'pouch');
+  await p.reload();
+  assert.ok(await p.isVisible('.purifier .vacant'));
+  assert.ok(await p.isVisible(pouch+' .motorSprite.water'));
+  assert.ok(await p.isVisible(tray+' [data-piece=collar]'));
 });
