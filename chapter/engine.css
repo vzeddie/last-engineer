@@ -19,7 +19,7 @@
 .engine .module span {opacity:0;align-self:end;font-size:clamp(11px,1.9cqw,17px);border-radius:4px;padding:5px}
 .engine .module:is(:hover,:focus-visible,.examined) {outline:2px solid #ffd790;background:#ffbe3914}
 .engine .module:is(:hover,:focus-visible,.examined) span {opacity:1}
-.plate:is(.engine,.pump) .screw.tight:not(.turning) i {opacity:0}
+
 .plate:is(.engine,.pump) .screw:hover {outline:2px solid #ffd596}
 .engine::before {
   content:'';position:absolute;left:48%;top:13%;width:4.4%;height:4%;border-radius:35%;
@@ -38,17 +38,13 @@
 }
 .motorSprite.old {background-image:var(--burnt)}
 .installed .motorSprite.water,.pumpPreview .motorSprite.water {filter:hue-rotate(186deg)}
-.motorSprite.cold::after {
-  content:attr(data-rating);position:absolute;left:19%;top:43%;width:22%;height:10%;display:grid;
-  place-items:center;background:#c3b6a4;color:#181c20;font:bold 7cqw monospace
-}
 .installed .motorSprite {height:100%;width:100%}
-.plate.pump .plug,.plate.pump .socket {min-width:0;min-height:0;width:9% !important;height:14% !important}
-.plate.pump .socket {background:radial-gradient(circle,#130f0a 0 20%,#cba16c 22% 31%,#241809 34% 39%,transparent 40%)}
-.plate.pump .plug i {height:58%;width:75%;background:linear-gradient(#fff5,transparent 25%,#0005 80%),repeating-linear-gradient(90deg,transparent 0 8%,#1114 8% 12%),var(--coat);border:1px solid #201410;box-shadow:0 3px 4px #000b,inset 2px 0 #ffffff33}
-.plate.pump .plug.loose i {box-shadow:6px 0 #d59a55,0 4px 4px #000a}
-.pump .polarity {font-size:3cqw;color:#fff1cc}
-.pump .shaft:not(.possible) {border-color:transparent}
+.plate:is(.pump,.fridge) .plug,.plate:is(.pump,.fridge) .socket {min-width:0;min-height:0;width:9% !important;height:14% !important}
+.plate:is(.pump,.fridge) .socket {background:radial-gradient(circle,#130f0a 0 20%,#cba16c 22% 31%,#241809 34% 39%,transparent 40%)}
+.plate:is(.pump,.fridge) .plug i {height:58%;width:75%;background:linear-gradient(#fff5,transparent 25%,#0005 80%),repeating-linear-gradient(90deg,transparent 0 8%,#1114 8% 12%),var(--coat);border:1px solid #201410;box-shadow:0 3px 4px #000b,inset 2px 0 #ffffff33}
+.plate:is(.pump,.fridge) .plug.loose i {box-shadow:6px 0 #d59a55,0 4px 4px #000a}
+:is(.pump,.fridge) .polarity {font-size:3cqw;color:#fff1cc}
+:is(.pump,.fridge) .shaft:not(.possible) {border-color:transparent}
 .pump .vacant {background:#11202966;border-color:#92a5a88c}
 @media(prefers-reduced-motion:no-preference) {
   .engine[data-bus=live][data-running=false]::before {animation:faultLamp 1.4s ease-in-out infinite alternate}

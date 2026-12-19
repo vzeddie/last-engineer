@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 export function chapter(read,classic,menu) {
   // Embed each texture once so the downloadable voyage also works offline.
-  const textures=['closed','interior','cradle','burnt','spare'].map(key=>{
+  const textures=['closed','interior','cradle','burnt','spare','galley'].map(key=>{
     const file=new URL('./art/'+key+'.webp',import.meta.url);
     return '--'+key+':url(data:image/webp;base64,'+readFileSync(file,'base64')+')';
   }).join(';');
@@ -41,7 +41,7 @@ export function chapter(read,classic,menu) {
     <p>After delivery, the voltmeter reads between any two contacts you tap. Leave the probes on and run a test pulse to read under load.</p>
     <p>In the workshop put a part on the fixture to identify and test it. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
-  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+'</style></head><body>'+
+  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+'</style></head><body>'+
     read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html'))+model+'</script><script>'+js+'</script>'+
     chapterMenu+'</body></html>';
 }

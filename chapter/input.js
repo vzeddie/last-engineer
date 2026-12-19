@@ -156,7 +156,7 @@ function turn(el) {
   }
   el.classList.add('turning');
   sound('turn');
-  gesture.ratchet=setInterval(()=>sound('turn'),95);
+  gesture.ratchet=setInterval(()=>sound('turn'),Math.ceil(holdMs/3));
   gesture.timer=setTimeout(()=>{
     release();
     perform(action);

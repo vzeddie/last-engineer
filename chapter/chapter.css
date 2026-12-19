@@ -44,17 +44,47 @@ main:not(.servicing) #scene {position:relative}
 [data-piece]:active {cursor:grabbing}
 .plate .hatch span {position:absolute;bottom:0;background:#182932;color:var(--cream);padding:1% 3%;letter-spacing:.07em;border:2px solid #778387}
 .plate .screw {min-width:36px;min-height:36px;z-index:4;border-radius:100%}
-.screw i {display:grid;width:66%;aspect-ratio:1;place-items:center;border-radius:100%;background:linear-gradient(145deg,#dae5d9,#7c9398);box-shadow:inset 0 0 0 3px #516877,0 0 0 3px #15242d,0 4px 0 3px #0e1a25}
-.screw i:before {content:'';width:60%;height:60%;background:#293747;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
-.screw.free i {background:#ffc477;transform:translateY(-10%) rotate(-40deg);box-shadow:0 6px #476d71,0 8px 0 3px #0a1926}
-.screw.free:after {content:'↑';position:absolute;right:-3%;bottom:1%;color:#ffd38a;background:#0a1926;padding:1px 4px;border-radius:4px}
-.screw.turning {background:conic-gradient(#ffcf68 var(--sweep),#101d28 0);animation:fillRing var(--turn-time) linear forwards}
-@property --sweep {syntax:'<angle>';initial-value:0deg;inherits:false}
+/* The head rises over a threaded shank. Only the recess rotates, so the
+   highlight and the cast shadow stay aligned with the service light. */
+.plate .screw {--lift:0%;--spin:0deg;--depth:0%;touch-action:none}
+.screw.free {--lift:-37%;--spin:-315deg;--depth:38%}
+.screw i {
+  position:relative;display:grid;place-items:center;width:46%;aspect-ratio:1;
+  border-radius:50%;transform:translateY(var(--lift));
+  background:radial-gradient(circle at 36% 27%,#fff5da,#bda995 41%,#736353 69%,#352b24 71%,#e1b88d 80%);
+  box-shadow:inset 0 1px 1px #fff9,0 2px 1px #281d17,0 0 0 2px #28190fd9,0 .5cqw .6cqw #000b
+}
+.screw::before {
+  content:'';position:absolute;width:27%;height:var(--depth);bottom:44%;
+  background:repeating-linear-gradient(168deg,#47382a 0 2px,#dfb57c 2px 3px,#967757 3px 4px);
+  box-shadow:2px 3px 3px #000a;border-radius:20%
+}
+.screw i::before {
+  content:'';width:62%;height:62%;background:#281b15;transform:rotate(var(--spin));
+  clip-path:polygon(36% 0,64% 0,64% 36%,100% 36%,100% 64%,64% 64%,64% 100%,36% 100%,36% 64%,0 64%,0 36%,36% 36%)
+}
+.screw.free:not(.turning) i {outline:2px solid #ffcb79}
+.screw.turning {z-index:6;animation:fillRing var(--turn-time) linear forwards}
+.screw.turning::after {
+  content:'';position:absolute;inset:7%;border-radius:50%;
+  background:conic-gradient(#ffd688 var(--sweep),#15131077 0);
+  mask:radial-gradient(circle,transparent 61%,black 63%)
+}
+@property --sweep {syntax:'<angle>';initial-value:0deg;inherits:true}
+@property --lift {syntax:'<percentage>';initial-value:0%;inherits:true}
+@property --depth {syntax:'<percentage>';initial-value:0%;inherits:true}
+@property --spin {syntax:'<angle>';initial-value:0deg;inherits:true}
 @keyframes fillRing {to{--sweep:360deg}}
-.turning i {animation:unscrew var(--turn-time) ease-in-out}
-.turning.free i {animation-direction:reverse}
-@keyframes unscrew {to{transform:translateY(-12%) rotate(-760deg)}}
-.turning:before {content:'';width:142%;height:36%;position:absolute;left:50%;top:32%;background:linear-gradient(90deg,#e7ebe1 38%,#cd7b34 38% 48%,#4c352b 48% 52%,#fdac56 52% 93%,#8d5230 93%);z-index:2;transform-origin:left center;transform:rotate(-30deg);border-radius:5px;box-shadow:0 3px 0 #14243399;pointer-events:none}
+@media(prefers-reduced-motion:no-preference) {
+  .plate .turning {animation:fillRing var(--turn-time) linear forwards,ratchet var(--turn-time) ease-in-out forwards}
+  .plate .turning.free {animation-direction:normal,reverse}
+  @keyframes ratchet {
+    from {--spin:0deg;--lift:0%;--depth:0%}
+    30%,34% {--spin:-105deg;--lift:-12%;--depth:15%}
+    64%,68% {--spin:-210deg;--lift:-25%;--depth:27%}
+    to {--spin:-315deg;--lift:-37%;--depth:38%}
+  }
+}
 .module {color:var(--cream);grid-template-rows:82% 18%}
 .module span {background:#172432;padding:4%;white-space:nowrap}
 .aim,.picked {outline:3px solid #ffc769!important;outline-offset:2px}

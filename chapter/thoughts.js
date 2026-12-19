@@ -109,7 +109,7 @@ function explain(key) {
     return 'Close to full voltage at the motor under load. If it still bogs down, the problem isn’t what it’s being fed.';
   }
   if(u.held?.id==='collar' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
-  if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return 'I’ll try the collar over the shaft sticking out on the right.';
+  if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return h==='fridge'?'The shaft sticks out toward the coils. I’ll try the collar there.':'I’ll try the collar over the shaft sticking out on the right.';
   if(u.held && s.parts[u.held.id].loc===h && D[id].kind==='coupler') return 'Two different bores. Four millimetres on one end and five on the other. That little brass adapter might be worth more to me than the motor.';
   if(u.held && s.parts[u.held.id].loc===M.trays(h)) return 'I’ll tap the pouch to pack this, or leave it right here. I can come back for it later.';
   if(u.held && s.parts[u.held.id].loc==='pouch') return 'I can drop this on the tray or tap the spot it belongs in.';
@@ -167,6 +167,7 @@ function explain(key) {
     const motor=M.motorAt(s,h);
     const attached=Object.values(s.edges).filter(e=>e.to===motor);
     if(attached.length===1) return 'One plug left on the motor. I’ll leave the far end where it is.';
+    if(attached.length && h==='fridge') return 'The motor plugs are just left of that cream terminal block. Negative first, then positive.';
     if(attached.length) return 'The motor plugs are on the right. Negative off first, then positive. I’ll tug them free or tap them out. The other ends can stay put.';
     if(s.parts[motor].bolts) return 'Leads clear. I’ll hold the driver on the mounting screws above and below the motor.';
     if(s.coupling[h]) return 'It’s still coupled to the shaft. I’ll slide the brass adapter off first.';

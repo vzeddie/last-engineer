@@ -1,0 +1,24 @@
+/* Galley atlas, 1254 square. Bay 0..627, grille 639..877, motor 267,900..915,1240. */
+.plate.fridge {
+  aspect-ratio:2;overflow:hidden;border-radius:1cqw;
+  background:var(--galley) top center/100% 200% no-repeat
+}
+.fridge .lid::before {
+  content:'';position:absolute;inset:21% 2% 18%;
+  background:var(--galley) center 62.9%/100% 527%;
+  border-radius:3%/15%;box-shadow:0 .6cqw 1cqw #000b;pointer-events:none
+}
+.fridge .vacant {background:#0f1a2580}
+.fridge .installed .partArt:not(.cold) {transform:scaleX(-1)}
+.fridge .installed svg text {transform-box:fill-box;transform-origin:center;transform:scaleX(-1)}
+.motorSprite.cold {
+  background:var(--galley) 44.06% 98.47% / 193.52% 368.82%;
+  clip-path:polygon(0 38%,15% 38%,16% 24%,21% 8%,26% 4%,32% 4%,32% 0,77% 0,80% 4%,93% 5%,99% 23%,100% 66%,95% 82%,89% 84%,89% 100%,76% 100%,73% 90%,40% 90%,38% 100%,24% 100%,25% 86%,20% 81%,16% 60%,15% 50%,0 50%)
+}
+/* The same motor faces the other way in the pump. Keep the plate legible. */
+:is(.plate:not(.fridge),.pumpPreview) .motorSprite.cold {transform:scaleX(-1)}
+:is(.plate:not(.fridge),.pumpPreview) .motorSprite.cold::after {
+  content:attr(data-rating);position:absolute;left:66%;top:38%;width:17%;height:14%;
+  display:grid;place-items:center;background:#e1bd82;color:#211811;
+  font:bold 6cqw monospace;transform:scaleX(-1)
+}

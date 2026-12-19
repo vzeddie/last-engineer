@@ -197,14 +197,22 @@ test('touch voyage with a collar, early release, sound settings and keyboard tig
   assert.equal((await state()).parts.water.loc,'purifier');
   await act('back');
   await click('[data-obj=fridge]');
+  assert.ok(await p.locator('.fridge .lid').evaluate(el=>
+    getComputedStyle(el,'::before').backgroundImage.startsWith('url("data:image/webp')));
   await screws('cover',4);
   await click('.hatch');
+  assert.ok(await p.isVisible('.fridge .installed .motorSprite.cold'));
+  const feet=await p.locator('.fridge [data-turn^="mount:"]').evaluateAll(nodes=>
+    nodes.map(n=>n.getBoundingClientRect().left));
+  assert.ok(feet[0]<feet[1]);
   await click(plug('cn'));
   await click(plug('cp'));
   await screws('mount',2);
   await click('.installed');
   await click(pouch+' button');
   assert.equal((await state()).parts.cold.loc,'pouch');
+  assert.ok(await p.isVisible('.fridge .vacant'));
+  assert.ok(await p.isVisible(pouch+' .motorSprite.cold'));
   assert.ok(await p.isVisible('[data-power=live]'));
   await act('back');
   await click('[data-room=Engineering]');
@@ -312,4 +320,24 @@ test('chapter two: buy the meter, take the contract, find the lossy lead under a
   assert.equal(await p.locator('.probe').count(),2);
   assert.match(await p.innerText('#context'),/Meter bus − → motor − · pulse/);
   assert.equal((await state()).cargo.warm,0);
+});
+
+
+test('screw backs out in strokes and seats in reverse',async t=>{
+  const {p,click,act}=await open(t);
+  await click('[data-obj=engine]');
+  await act('driver:ph2');
+  const motion=()=>p.locator(turn).evaluate(el=>{
+    const animation=el.getAnimations().find(a=>a.animationName==='ratchet');
+    return animation.effect.getTiming().direction;
+  });
+  await p.locator(turn).focus();
+  await p.keyboard.down('Space');
+  assert.equal(await motion(),'normal');
+  await p.waitForSelector(turn+'.free');
+  await p.keyboard.up('Space');
+  await p.keyboard.down('Space');
+  assert.equal(await motion(),'reverse');
+  await p.waitForSelector(turn+'.tight');
+  await p.keyboard.up('Space');
 });
