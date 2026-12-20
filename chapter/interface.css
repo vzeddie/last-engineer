@@ -107,4 +107,3 @@ dialog::backdrop {background:#030810cc;backdrop-filter:blur(4px)}
 .plate .retaining {outline:2px dashed #ffd48b;outline-offset:1px;box-shadow:0 0 9px #ffae47}
 #scene:has(.pixelRoom) {overflow:clip}
 #scene .pixelRoom {transform-origin:0 0;touch-action:none;user-select:none}
-#scene .pixelRoom.traveling {transform:none!important}

@@ -1,0 +1,93 @@
+/* The bridge controls float over the same star field as the rooms. */
+body:has(main:not(.servicing)) {min-height:0;overflow:hidden;background:#0c1525}
+main:not(.servicing) {
+  height:100dvh;max-width:none;isolation:isolate;display:grid;
+  grid-template:"name nav controls" auto "view view view" minmax(0,1fr)
+    "status status status" auto "thought thought thought" auto / 1fr auto 1fr;
+  padding:clamp(8px,1vw,18px);gap:6px;
+}
+main:not(.servicing)>header,main:not(.servicing) #station {display:contents}
+main:not(.servicing)>header>div:first-child {grid-area:name;align-self:center}
+main:not(.servicing)>header>.row {grid-area:controls;justify-self:end;justify-content:end;flex-wrap:nowrap}
+main:not(.servicing)>header button {flex:none}
+main:not(.servicing) #clock {font-size:clamp(13px,1.25vw,20px)}
+main:not(.servicing) #flightBar {grid-area:nav;margin:0;justify-content:center}
+main:not(.servicing) #workspace {grid-area:view;min-height:0;position:relative;pointer-events:none}
+main:not(.servicing) #scene {
+  position:fixed;inset:0;max-width:none;margin:0;border:0;border-radius:0;
+  z-index:-1;pointer-events:auto;overflow:clip;
+  background:linear-gradient(#07111de8,transparent 17%,transparent 83%,#07111de8),
+    radial-gradient(circle at 20% 60%,#526d95 0 .7px,transparent 1px) 0 0/103px 67px,
+    radial-gradient(circle at 70% 25%,#465771 0 .6px,transparent 1px) 0 0/73px 137px,#0c1525;
+}
+#scene .pixelRoom {position:absolute;top:0;left:0;width:1000px;height:588px;max-width:none;margin:0}
+#scene .pixelRoom.traveling {transform:var(--route)!important}
+main:not(.servicing) #context {position:absolute;right:0;top:0;margin:0;max-height:100%;overflow:auto;width:min(380px,100%);pointer-events:auto}
+main:not(.servicing) #cue {position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;background:#07111de6;padding:4px 10px;border-radius:5px;text-align:center}
+main:not(.servicing) #guide {grid-area:thought;justify-self:center;margin:0;width:min(100%,980px);max-height:26dvh;overflow:auto;background:linear-gradient(115deg,#27201ff5,#111c2df2);box-shadow:0 3px 16px #0008}
+main:not(.servicing) #milestone {grid-area:status;justify-self:center;flex-wrap:wrap;max-height:26dvh;overflow:auto;gap:6px;padding:8px}
+main:not(.servicing) #tools,main:not(.servicing) #storage {display:none}
+@media(max-width:1150px) {
+  main:not(.servicing) {grid-template:"name controls" auto "nav nav" auto "view view" minmax(0,1fr) "status status" auto "thought thought" auto/1fr auto}
+  main:not(.servicing) #flightBar {justify-content:space-between}
+}
+@media(max-width:620px) {
+  main:not(.servicing) {grid-template:"controls options" auto "nav nav" auto "view view" minmax(0,1fr) "status status" auto "thought thought" auto/1fr auto}
+  main:not(.servicing)>header>div:first-child {display:none}
+  main:not(.servicing)>header>.row {justify-content:start;flex-wrap:wrap;justify-self:start}
+  main:not(.servicing) #flightBar {display:contents}
+  main:not(.servicing) #flightBar>.row:last-child {grid-area:options;justify-content:end}
+  main:not(.servicing) #nav {grid-area:nav;display:grid;grid-template-columns:repeat(4,1fr)}
+  main:not(.servicing) :is(#flightBar,header) button {font-size:clamp(10px,3.15vw,13px);padding:5px 4px;min-height:34px}
+  main:not(.servicing) #clock {font-size:12px;padding:3px 4px;margin:0}
+}
+@media(max-height:510px) and (min-width:560px) {
+  main:not(.servicing) {grid-template:"nav controls" auto "view view" minmax(0,1fr) "status status" auto "thought thought" auto/1fr auto}
+  main:not(.servicing)>header>div:first-child {display:none}
+  main:not(.servicing) :is(#flightBar,header) button {font-size:11px;padding:5px}
+  main:not(.servicing)>header>.row {justify-self:end;flex-wrap:nowrap;width:auto}
+  main:not(.servicing) #clock {font-size:11px;padding:3px;max-width:20vw}
+  main:not(.servicing) #flightBar,main:not(.servicing) #flightBar .row {display:flex;gap:3px;justify-content:start;flex-wrap:nowrap}
+  main:not(.servicing) #flightBar #nav {flex-wrap:wrap}
+  main:not(.servicing) #flightBar>.row:last-child {flex:none}
+  main:not(.servicing) header #notebook {font-size:0;padding:5px 9px}
+  main:not(.servicing) #notebook:before {margin:0;font-size:14px}
+  main:not(.servicing) #guide #lessonText {font-size:13px;flex-basis:280px}
+}
+
+/* Keep equipment names available to assistive technology. */
+html:not(.hints) .pixelRoom :is(.machine,.doorControl):not(:focus-visible) span {opacity:0;pointer-events:none}
+html:not(.hints) #guide ~ #workspace [data-obj=engine]:not(:focus-visible):not(:hover) {outline:none}
+.pixelRoom[data-occupied=Quarters] .doorControl span {right:auto;left:72%}
+html:not(.hints) .coffee .catch span {visibility:hidden}
+#shipMenu .hintSwitch {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#showHints {width:20px;height:20px;accent-color:#f4b551}
+#itemList {margin:0;padding-left:1.4em;color:#dfedef;overflow-wrap:anywhere}
+#itemList li::marker {color:#e8ad70}
+
+/* A closed journal rises into view. Open it around the center seam on
+   wide displays and the left edge of a single page on narrow displays. */
+@media(prefers-reduced-motion:no-preference) {
+  #log[open] {--spine:50%;--shift:-25%;animation:liftJournal .75s both}
+  #log[open]::before {
+    content:'S/V MERIDIAN\A ENGINEERING LOG';white-space:pre;pointer-events:none;
+    position:absolute;inset:0 0 0 var(--spine);z-index:1;display:grid;place-content:center;
+    font:bold clamp(16px,2vw,24px)/2 Georgia,serif;letter-spacing:.12em;text-align:center;
+    color:#f2c681;text-shadow:0 2px 2px #1f1006;border-radius:4px 10px 10px 4px;
+    background:linear-gradient(90deg,#2d140c,#69341a 5%,#361608 7%,transparent 9%),
+      linear-gradient(125deg,#7d472b,#502914 60%,#311b13);
+    outline:1px solid #c09152;outline-offset:-16px;box-shadow:inset 0 0 0 5px #30150b;
+    transform-origin:left center;animation:openJournal .75s both;
+  }
+  @keyframes liftJournal {
+    0% {transform:translate(var(--shift),100dvh) rotate(-6deg);clip-path:inset(0 0 0 var(--spine))}
+    46% {transform:translate(var(--shift),0);clip-path:inset(0 0 0 var(--spine))}
+    100% {transform:none;clip-path:inset(0)}
+  }
+  @keyframes openJournal {
+    0%,46% {transform:perspective(1100px) rotateY(0)}
+    78% {opacity:1}
+    100% {transform:perspective(1100px) rotateY(-175deg);opacity:0;visibility:hidden}
+  }
+  @media(max-width:900px) {#log[open] {--spine:0%;--shift:0%}}
+}

@@ -62,9 +62,15 @@ The playable engine housing and four drive bays use [chapter/service.js](../chap
 - Payload version 3 retains the `meridian.hands.v1` key. Version 1 first receives the earlier rating corrections. Version 2 then gains the housing, cover, four items and captive latch states. Existing locations and notes survive. Current saves resume without rebuilding any removed parts.
 - The model tests cover the retrofit, rejected commands, live trips, bridge dependencies and distinct fault symptoms. Chromium tests strip and rebuild the brewer, including a reload while empty, on touch and desktop. Actual device ergonomics still need playtesting.
 
-### Deck camera
+### Deck camera and discovery
 
-[chapter/camera.js](../chapter/camera.js) stores scale and normalized pan in the transient view. Pinching keeps the deck point under the finger midpoint within deck bounds. A drag past seven CSS pixels or a second contact cancels activation. Travel shows the whole route and recenters at the chosen scale on arrival. Returning from service preserves the previous framing. Camera movement costs no flight time and never edits saves. The deck owns these gestures only within its bounds. Service views retain their existing hold and drag controls. Chromium touch emulation covers the gesture sequence. Device ergonomics and Safari remain unverified.
+[chapter/deck.css](../chapter/deck.css) fills the viewport with the deck scene. The space between the floating controls and the tutorial defines the safe frame for the active room. The artwork keeps its proportions. Outer rooms can extend past the screen. Whole ship fits the entire route into the frame.
+
+[chapter/camera.js](../chapter/camera.js) stores a center in deck coordinates and a scale in the transient view. The canvas and buttons share the transform. A resize observer recomputes framing when the controls wrap or the tutorial changes height. A pinch or wheel event anchors the zoom at the gesture. Dragging seven CSS pixels or using a second contact cancels activation. Travel shows the whole route, then frames the new room unless the player chose the overview. Returning from service keeps the previous view. Camera movement costs no flight time and never edits saves.
+
+[chapter/interactions.js](../chapter/interactions.js) builds the optional menu list from rendered, enabled workspace buttons when the menu opens. New equipment needs accessible names on its controls. Keep hidden components out of the interactive scene until exposed. The browser stores the optional labels separately under `meridian.hands.hints`. Removing visible labels leaves the hardware and its accessible names intact.
+
+The notebook opens above the active view, with a single page at widths up to 900 CSS pixels. The cover animation runs only when motion is permitted. Chromium tests cover viewport changes, pinch, wheel, drag, the notebook, the help list and label persistence. Device ergonomics and Safari remain unverified.
 
 ### Chapter Two
 

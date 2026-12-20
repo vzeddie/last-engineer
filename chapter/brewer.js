@@ -69,7 +69,7 @@ function brewerView() {
     const plug=key.endsWith('Plug');
     const text=(closed?'Release ':'Seat ')+label;
     html+=`<button class="anchor catch ${plug?'terminal':'spring'}" style="${at(x,260,104,94)}"
-      data-action="latch:${key}" aria-pressed="${closed}" aria-label="${text}" title="${text}"
+      data-action="latch:${key}" aria-pressed="${closed}" aria-label="${text}"
       ${M.service.occupant(s,'coffee',seat)?'':'disabled'}><i></i><span>${closed?'':'+ '}${plug?'Plug':'Clip'}</span></button>`;
   }
   return html;

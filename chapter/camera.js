@@ -1,40 +1,72 @@
-// Store offsets in fractions of the unscaled deck so they survive resize and
-// service visits. Only the deck captures gestures. Repair input stays separate.
+// The canvas and its HTML hit areas move together, in 1000 x 588 deck units.
+// The visible frame excludes the controls, even when the tutorial wraps.
+const deckResize=new ResizeObserver(()=>refreshZoom());
+deckResize.observe($('workspace'));
 function refreshZoom() {
   const toggle=$('roomZoom');
   toggle.hidden=!!u.focus;
   const stage=$('scene').querySelector('.pixelRoom');
   if(!stage) return;
-  const view=u.camera??={scale:1,x:0,y:0};
-  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-  function apply(scale,x,y) {
-    view.scale=scale;
-    view.x=clamp(x,1-scale,0);
-    view.y=clamp(y,1-scale,0);
-    stage.style.transform='translate('+view.x*100+'%,'+view.y*100+'%) scale('+scale+')';
-    toggle.textContent=scale>1?'Whole ship':'Zoom in';
-    toggle.setAttribute('aria-pressed',String(scale>1));
+  const frame=$('workspace').getBoundingClientRect();
+  const {width:w,height:h}=frame;
+  if(!w || !h) return;
+  const fit=Math.min(w/1000,h/588);
+  // Keep the active room reachable on narrow phones and short landscape displays.
+  const fill=Math.max(fit,Math.min(Math.max(innerWidth/1000,innerHeight/588),w/370,h/248));
+  const view=u.camera??={mode:'room'};
+  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+  const bound=(n,span,visible)=>span<visible?(visible-span)/2:clamp(n,visible-span,0);
+  const transform=(x,y,k)=>'translate('+(frame.left+x)+'px,'+(frame.top+y)+'px) scale('+k+')';
+  stage.style.setProperty('--route',transform((w-1000*fit)/2,(h-588*fit)/2,fit));
+
+  function apply(k,x,y) {
+    const left=bound(x,1000*k,w),top=bound(y,588*k,h);
+    view.cx=(w/2-left)/k;
+    view.cy=(h/2-top)/k;
+    view.scale=k;
+    stage.style.transform=transform(left,top,k);
+    toggle.textContent=view.mode==='whole'?'Zoom in':'Whole ship';
+    toggle.setAttribute('aria-pressed',String(view.mode!=='whole'));
   }
-  function center(scale) {
-    const [x,y]=deck[s.room];
+  function center(mode) {
+    view.mode=mode;
     view.room=s.room;
-    apply(scale,.5-scale*x/1000,.5-scale*(y-34)/588);
+    const [x,y]=deck[s.room];
+    const k=mode==='whole'?fit:fill;
+    apply(k,w/2-k*x,h/2-k*(y-34));
   }
-  if(view.room!==s.room) center(view.scale);
-  else apply(view.scale,view.x,view.y);
-  toggle.onclick=()=>center(view.scale>1?1:1.84);
-  if(stage.dataset.camera) return;
-  stage.dataset.camera='true';
+  if(view.room!==s.room || view.mode!=='free') center(view.mode==='whole'?'whole':'room');
+  else {
+    const k=clamp(view.scale,fit,fill*3);
+    apply(k,w/2-view.cx*k,h/2-view.cy*k);
+  }
+  toggle.onclick=()=>center(view.mode==='whole'?'room':'whole');
+
+  // Rebinding on a viewport resize also cancels stale pinch coordinates.
   const contacts=new Map();
   let moved=false,anchor;
+  function point(x,y) {
+    return {x:x-frame.left-w/2,y:y-frame.top-h/2};
+  }
   function sample() {
     const [a,b=a]=contacts.values();
-    return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+    return {...point((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2),
       span:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
   }
   function rebase() {
-    anchor=contacts.size?{...sample(),view:{...view},box:$('scene').getBoundingClientRect()}:null;
+    anchor=contacts.size?{...sample(),...view}:null;
   }
+  function zoom(start,x,y,factor) {
+    const k=clamp(start.scale*factor,fit,fill*3);
+    view.mode=k<=fit?'whole':'free';
+    apply(k,w/2+x-k*(start.cx+start.x/start.scale),h/2+y-k*(start.cy+start.y/start.scale));
+  }
+  stage.onwheel=e=>{
+    if(e.ctrlKey || stage.inert) return;
+    e.preventDefault();
+    const p=point(e.clientX,e.clientY);
+    zoom({...view,...p},p.x,p.y,Math.exp(-e.deltaY*.002));
+  };
   stage.onpointerdown=e=>{
     if(e.button!==0 || contacts.size>=2) return;
     if(!contacts.size) moved=false;
@@ -47,31 +79,26 @@ function refreshZoom() {
     if(!contacts.has(e.pointerId)) return;
     contacts.set(e.pointerId,e);
     const {x,y,span}=sample();
-    const {view:start,box}=anchor;
     if(!moved && Math.hypot(x-anchor.x,y-anchor.y)<7) return;
     moved=true;
-    const scale=clamp(start.scale*span/anchor.span,1,3.5);
-    // The same point on the deck should remain under the midpoint of the fingers.
-    const ratio=scale/start.scale;
-    apply(scale,(x-box.left)/box.width-ratio*((anchor.x-box.left)/box.width-start.x),
-      (y-box.top)/box.height-ratio*((anchor.y-box.top)/box.height-start.y));
+    zoom(anchor,x,y,span/anchor.span);
   };
   stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
     if(!contacts.delete(e.pointerId)) return;
     if(e.type!=='pointerup') moved=true;
     rebase();
-    // Touch browsers can suppress a tap's compatibility click after a pinch.
-    // Dispatch the tap once and consume a late click just like service input.
-    if(e.pointerType==='touch' && !moved) {
+    // Dispatch touch taps once, even when a browser suppresses a click after a pinch.
+    if(moved) handledPress=true;
+    else if(e.pointerType==='touch') {
       handledPress=true;
       const button=e.target.closest('button');
       if(button) button.click();
       else if(e.target.matches('canvas')) e.target.onclick(e);
     }
   };
-  stage.addEventListener('click',e=>{
-    if(!moved || !e.detail) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  },true);
+  stage.onfocusin=e=>{
+    if(!e.target.matches(':focus-visible')) return;
+    const r=e.target.getBoundingClientRect();
+    if(r.left<frame.left || r.right>frame.right || r.top<frame.top || r.bottom>frame.bottom) center('room');
+  };
 }

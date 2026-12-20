@@ -216,7 +216,7 @@ function scene(art) {
   const background=document.createElement('canvas');
   background.width=1000;
   background.height=588;
-  deckBackground(background.getContext('2d'));
+  if(!art) deckBackground(background.getContext('2d'));
 
   const paint=layers[0].renderer?.engineer;
   let last=-1, lastGate=-1;
@@ -253,7 +253,8 @@ function scene(art) {
       stage.classList.toggle('traveling',traveling);
       stage.inert=traveling;
       $('nav').inert=traveling;
-      ctx.drawImage(background,0,0);
+      if(art) ctx.clearRect(0,0,1000,588);
+      else ctx.drawImage(background,0,0);
       for(const r of layers) {
         if(r.room===actor.room) r.draw(reducedMotion.matches?4:tick);
         ctx.globalAlpha=r.room===actor.room?1:.37;

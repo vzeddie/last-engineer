@@ -465,6 +465,8 @@ test('pinching over a machine and panning never open it or spend time',async t=>
   await act('back');
   assert.deepEqual(await deck.boundingBox(),moved);
   await click('#roomZoom');
+  assert.ok((await deck.boundingBox()).width<=360);
+  await click('#roomZoom');
   assert.deepEqual(await deck.boundingBox(),box);
   await click('[data-obj=engine]');
   assert.ok(await p.isVisible('#plate.engine'));
@@ -521,4 +523,88 @@ for(const mobile of [true,false]) test('galley espresso by '+(mobile?'touch':'mo
   await act('isolate');
   await act('brew');
   assert.match(await p.innerText('#cue'),/espresso/);
+});
+
+test('deck fills the viewport, fits the whole route on demand and keeps the notebook tucked away',async t=>{
+  const {p,click,state}=await open(t);
+  const before=await state();
+  for(const [width,height] of [[1920,1080],[820,1180],[360,760],[740,360]]) {
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(()=>document.querySelector('#scene').clientHeight===innerHeight);
+    assert.deepEqual(await p.locator('#scene').boundingBox(),{x:0,y:0,width,height});
+    // Measure the art as well as its container. A full-size star field
+    // around a thumbnail of the deck would pass the scene check alone.
+    const artwork=await p.locator('.pixelRoom').boundingBox();
+    assert.ok(artwork.width>=width*.95 || artwork.height>=height*.95);
+    assert.ok(await p.locator('#log').isHidden());
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight===innerHeight));
+    await click('#roomZoom');
+    const deck=await p.locator('.pixelRoom').boundingBox();
+    assert.ok(deck.x>=-1 && deck.y>=-1 && deck.x+deck.width<=width+1 && deck.y+deck.height<=height+1);
+    await click('#roomZoom');
+  }
+  await click('#notebook');
+  assert.ok(await p.locator('#log').isVisible());
+  assert.ok(await p.locator('#log').evaluate(el=>el.getAnimations().length>0));
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await state(),before);
+});
+
+test('interaction help lists only exposed equipment and preserves the label preference',async t=>{
+  const {p,click,act,screws,state}=await open(t,true);
+  const menu=()=>p.getByRole('button',{name:'Menu',exact:true}).tap();
+  const engine=p.getByRole('button',{name:'Main engine',exact:true});
+  assert.equal(await engine.locator('span').evaluate(el=>getComputedStyle(el).opacity),'0');
+  await menu();
+  await click('#interactions summary');
+  assert.equal(await p.innerText('#itemList'),'Main engine');
+  await click('#shipMenu [data-close]');
+  await click('[data-room=Galley]');
+  await click('[data-obj=coffee]');
+  await menu();
+  assert.match(await p.innerText('#itemList'),/Lift front/);
+  assert.doesNotMatch(await p.innerText('#itemList'),/clip|plug|fuse/i);
+  await click('#shipMenu [data-close]');
+  await act('isolate');
+  await act('driver:ph2');
+  await screws('cover',2);
+  await click('.hatch');
+  assert.equal(await p.locator('.catch span:visible').count(),0);
+  const before=await state();
+  await menu();
+  assert.match(await p.innerText('#itemList'),/Pump clip/);
+  await click('#showHints');
+  await click('#shipMenu [data-close]');
+  assert.equal(await p.locator('.catch span:visible').count(),4);
+  assert.deepEqual(await state(),before);
+  await p.reload();
+  assert.equal(await p.locator('.catch span:visible').count(),4);
+  await menu();
+  await click('#showHints');
+  await click('#shipMenu [data-close]');
+  await act('latch:pumpPlug');
+  assert.equal((await state()).latches.coffee.pumpPlug,false);
+});
+
+test('wheel zoom and a mouse drag over a dark room leave the voyage alone',async t=>{
+  const {p,state,click}=await open(t);
+  const before=await state();
+  const deck=p.locator('.pixelRoom');
+  const box=await deck.boundingBox();
+  const x=box.x+box.width*.77,y=box.y+box.height*.5;
+  await p.mouse.move(x,y);
+  await p.mouse.wheel(0,-180);
+  await p.waitForFunction(width=>document.querySelector('.pixelRoom').getBoundingClientRect().width>width,box.width);
+  const zoomed=await deck.boundingBox();
+  await p.mouse.down();
+  await p.mouse.move(x-30,y,{steps:4});
+  await p.mouse.up();
+  assert.ok(Math.abs((await deck.boundingBox()).x-zoomed.x+30)<2);
+  assert.deepEqual(await state(),before);
+  await p.mouse.click(x-30,y);
+  await p.waitForSelector('[data-obj=coffee]');
+  assert.equal((await state()).room,'Galley');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await click('#notebook');
+  assert.equal(await p.locator('#log').evaluate(el=>el.getAnimations().length),0);
 });
