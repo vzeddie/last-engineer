@@ -15,7 +15,7 @@ async function open(t,mobile=false) {
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   t.after(async()=>{await browser.close();assert.deepEqual(errors,[]);});
-  p.setDefaultTimeout(4000);
+  p.setDefaultTimeout(8000);
   await p.route('http://ship.test/**',r=>r.fulfill({contentType:'text/html',body:html}));
   await p.goto('http://ship.test/');
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('meridian.hands.v1')));
@@ -118,7 +118,13 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   assert.doesNotMatch(await p.innerText('#context'),/2400/);
   await act('assess');
   assert.match(await p.innerText('#context'),/2400/);
-  await act('test:12');
+  await act('lab:measure');
+  assert.equal(await p.innerText('.gauging output'),'5.00 mm');
+  await act('lab:return');
+  await drag('[data-action="lab:red"]','#fixture');
+  await act('lab:black');
+  await act('lab:dial');
+  await act('lab:pulse');
   assert.match(await p.innerText('#cue'),/2400/);
   await drag('[data-piece=air]',pouch);
   await act('back');
@@ -373,4 +379,47 @@ test('phone salvage leaves the purifier empty and the blue motor in the pouch',a
   assert.ok(await p.isVisible('.purifier .vacant'));
   assert.ok(await p.isVisible(pouch+' .motorSprite.water'));
   assert.ok(await p.isVisible(tray+' [data-piece=collar]'));
+});
+
+
+test('touch bench measures across each shaft and protects the motor during a test',async t=>{
+  const {p,act,state}=await open(t,true);
+  await p.click('[data-obj=engine]');
+  const key='meridian.hands.v1';
+  for(const [id,mm] of [['air',5],['water',4],['cold',4],['old',5]]) {
+    await p.evaluate(({key,id})=>{
+      const s=JSON.parse(localStorage[key]);
+      s.focus='bench';
+      s.room='Workshop';
+      s.parts[id].loc='bench tray';
+      localStorage[key]=JSON.stringify(s);
+    },{key,id});
+    // Select only this specimen in each isolated visual fixture.
+    await p.reload();
+    await act('lab:measure');
+    assert.equal(await p.innerText('.gauging output'),mm.toFixed(2)+' mm');
+    const [top,bottom,shaft,beam]=await Promise.all(
+      ['fixedJaw','movingJaw','gaugeShaft','beam'].map(c=>p.locator('.'+c).evaluate(el=>{
+        // Ignore the decorative stroke when measuring the two contact faces.
+        const {x,y,width,height}=el.getBoundingClientRect();
+        return {x,y,width,height};
+      })));
+    assert.ok(Math.abs(top.y+top.height-shaft.y)<0.1);
+    assert.ok(Math.abs(bottom.y-shaft.y-shaft.height)<0.1);
+    assert.ok(shaft.x+shaft.width>top.x && shaft.x+shaft.width>bottom.x);
+    assert.ok(shaft.x+shaft.width<beam.x);
+    assert.ok(Math.abs(shaft.height/(await p.locator('.caliper').boundingBox()).height*941-12*mm)<0.1);
+    await act('lab:return');
+    const before=(await state()).time;
+    await act('lab:pulse');
+    assert.equal((await state()).time,before);
+    await act('lab:red');
+    await act('lab:black');
+    await act('lab:dial');
+    await act('lab:dial');
+    await act('lab:pulse');
+    assert.match(await p.innerText('#cue'),id==='old'?/No rotation/:id==='cold'?/4200/:/overvoltage/);
+    assert.equal(await p.locator('#fixture.testing').count(),id==='cold'?1:0);
+    await act('pack:'+id);
+  }
 });

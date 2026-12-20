@@ -106,12 +106,6 @@ main:not(.servicing) #scene {position:relative}
 .token {background:#233947;display:grid;place-items:center;max-width:115px;font-size:.78rem;padding:4px}
 .token .partArt {width:76px;height:44px}
 .installed .partArt,.collar .partArt {width:100%;height:auto;max-height:none}
-#workbench {display:flex;align-items:center;justify-content:space-around;gap:3%;flex-wrap:wrap;padding:6% 3%;background:repeating-linear-gradient(#654630 0 3px,#865f42 3px 40px,#765638 40px 43px)}
-.instrument,#fixture {padding:12px;background:#283c49;border:4px solid #506776;border-radius:6px;box-shadow:0 7px #192532;display:grid;gap:10px;justify-items:center;margin-bottom:14px}
-.readout {padding:12px;letter-spacing:.08em;color:var(--aqua);background:#10212c;font:bold .83em monospace}
-#fixture {min-width:155px;min-height:138px;background:#183c3d;border-style:dashed;align-items:center}
-#fixture .token {max-width:155px}
-#fixture svg {width:125px;height:80px}
 .testing .partArt {animation:spinTest .055s linear 14 alternate}
 @keyframes spinTest {to{translate:0 -2px}}
 @media(max-width:900px) {
@@ -122,8 +116,6 @@ main:not(.servicing) #scene {position:relative}
   .token .partArt {width:52px;height:37px}
   #tools {gap:4px}
   #tools button {padding:8px}
-  #workbench {padding:10px 2px}
-  .instrument {padding:6px}
   #guide {font-size:13px}
 }
 @media(prefers-reduced-motion:reduce) {
@@ -132,8 +124,6 @@ main:not(.servicing) #scene {position:relative}
 
 .possible {outline:2px dashed var(--aqua);outline-offset:1px}
 .plate .possible.socket {background-color:#336461}
-#fixture .fixtureLabel {background:#213f44;color:#bbeadf}
-#fixture:has(.token):not(.possible) .fixtureLabel {display:none}
 #fixture.possible .token {pointer-events:none}
 @media(prefers-reduced-motion:no-preference) {
   .turning:before {animation:twist 190ms ease-in-out 3}

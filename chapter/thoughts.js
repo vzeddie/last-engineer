@@ -14,7 +14,7 @@ function reconsider(message) {
 
 lessons.open[1]='The cover comes off either way. I’d rather isolate that bus before my screwdriver gets anywhere near the contacts.';
 lessons.detach[1]='On Meridian I take the negative lead off first and put it back last. Much less exciting that way. The pouch can take the whole motor, somehow.';
-lessons.bench[1]='A part from my pouch goes on the fixture. The catalog gives me ratings. The supply tells me what it actually does with nothing on the shaft.';
+lessons.bench[1]='I’ll set a part in the vise. The drawers hold the catalog, and those calipers should tell me if the shaft fits.';
 lessons.wire[1]='Positive first going back on, negative last. I’ll follow the wires from the supply. Someone before me had a very personal idea of what red meant.';
 lessons.fit[1]='I’ll bring the motor over from my pouch to the empty mount. Two screws hold it there, but it still has to engage the shaft.';
 lessons.coldchain=['Cold chain','Halden wants frozen seed stock for their hydroponics bay. It rides in the galley fridge. The crate is insulated, but only for an hour and a half without cooling.'];
@@ -79,6 +79,11 @@ function explain(key) {
     if(id && D[id].kind==='wire' && s.parts[id].loc==='bench tray' && s.parts[id].ohms>.1) return s.tools.includes('flat')?
       'Green crust on the contact face. My new flathead could scrape that back to bright metal.':
       'Green crust on the contact face. With a flat blade I could scrape it clean. Without one, this lead is finished.';
+    if(u.bench?.measuring) return 'The calipers give me the shaft diameter. I’ll compare it with the bore before I try to fit it.';
+    if(u.fixture && D[u.fixture].kind==='motor' && !u.held && !u.bench?.result) {
+      if(!u.bench?.red || !u.bench?.black) return 'The clips are on the mat. I’ll snap both onto the motor, then check the voltage on the dial.';
+      return 'Both leads are on. I’ll match the supply to the nameplate and try the red switch.';
+    }
     if(s.parts[id]?.loc==='bench tray' && s.identified[id] && s.pin==='pump') {
       const target=M.availableFacts(s,s.pin).find(f=>f.key==='Required torque');
       const rating=M.availableFacts(s,id).find(f=>f.key==='Rated torque');
