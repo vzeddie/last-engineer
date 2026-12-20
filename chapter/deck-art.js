@@ -56,10 +56,14 @@ const deckArt={
     ctx.drawImage(this.suit(),[53,434,835][frame],0,368,528,-22,-62-offset,44,63);
     ctx.restore();
   },
-  threshold(ctx) {
+  threshold(ctx,from,to) {
     // Riveted treads share the deck lights and recede with the next room.
     ctx.save();
-    ctx.transform(1,-.5,1,.5,0,0);
+    if(from) {
+      // Project the 72-unit tread strip from the floor edge to the jamb.
+      const dx=(to[0]-from[0])/72,dy=(to[1]-from[1])/72;
+      ctx.transform(dx,-dy,dx,dy,...midpoint(from,to));
+    } else ctx.transform(1,-.5,1,.5,0,0);
     ctx.fillStyle='#281918';ctx.fillRect(-28,-36,56,72);
     for(let y=-35;y<36;y+=9) {
       ctx.fillStyle='#523b30';ctx.fillRect(-26,y,52,8);
@@ -106,23 +110,31 @@ const deckArt={
   rooms:{Engineering:0,Workshop:1,Galley:2,Quarters:3},
   // Bottom centers, sightlines into the adjoining rooms and jamb cutouts.
   // The bedside fan and headboard sit in front of the door frames.
-  wallDoors:{Quarters:{
-    Workshop:{at:[130,170],sightline:250,
-      clip:'M90 49 L170 20 V166 L106 193 V159 L94 155 V150 Q113 132 90 117 Z'},
-    Galley:{at:[369,166],sightline:140,
-      clip:'M329 20 L409 52 V159 L394 162 V181 L329 158 Z'}
-  }},
+  wallDoors:{
+    Galley:{
+      Engineering:{at:[189,165],sightline:208,
+        // Start the walk at the Engineering floor edge and clear the fridge.
+        approach:{Engineering:[359,250],Galley:[191,205]},
+        clip:'M149 52 L229 22 V155 L149 184 Z'}
+    },
+    Quarters:{
+      Workshop:{at:[130,170],sightline:250,
+        clip:'M90 49 L170 20 V166 L106 193 V159 L94 155 V150 Q113 132 90 117 Z'},
+      Galley:{at:[369,166],sightline:140,
+        clip:'M329 20 L409 52 V159 L394 162 V181 L329 158 Z'}
+    }
+  },
   // Centers at the bottom of each hit area in 480 × 310 cabin coordinates.
   // The last three Workshop slots are reserved for relocated donors.
   fixtures:{
     Engineering:{engine:[256,151,109,97]},
     Workshop:{bench:[312,165,115,97],tester:[414,161,63,61],
       fridge:[79,208,61,107],purifier:[146,166,60,75],fan:[205,129,60,60]},
-    Galley:{purifier:[135,143,63,81],fridge:[267,171,64,112],coffee:[394,158,58,56]},
+    Galley:{purifier:[98,157,63,81],fridge:[267,171,64,112],coffee:[394,158,58,56]},
     Quarters:{fan:[85,165,56,53],bed:[361,270,153,89]}
   },
   panels:{Quarters:[194,134,57,55],Workshop:[349,251,55,56]},
-  framing:{Quarters:{width:408,offset:9},Workshop:{width:410,offset:7},Galley:{width:370,offset:25}},
+  framing:{Engineering:{width:458,offset:44},Quarters:{width:408,offset:9},Workshop:{width:410,offset:7},Galley:{width:398,offset:4}},
   // Trace the visible casing on demand. Keep the larger rectangular hit
   // areas above independent of the artwork so a fingertip can miss the edge.
   outlines:{
@@ -130,7 +142,8 @@ const deckArt={
       engine:'M204 133 V89 L212 76 V63 L226 50 L270 54 L282 65 Q292 46 298 65 V78 L310 87 V132 L255 151 Z'
     },
     Galley:{
-      purifier:'M106 75 L115 64 L151 58 L162 67 V132 L123 146 L106 137 Z',
+      Engineering:'M151 55 L227 26 V151 L151 181 Z',
+      purifier:'M69 89 L78 78 L114 72 L125 81 V146 L86 160 L69 151 Z',
       fridge:'M237 77 Q237 65 258 61 L288 66 Q298 68 298 80 V157 L287 172 L239 165 Z',
       coffee:'M367 150 V138 L372 131 V110 L392 101 L416 111 V124 L423 130 V148 L400 158 Z'
     },
@@ -169,7 +182,6 @@ const deckArt={
   // shelf edges so any subset of the three machines can travel together.
   moved:{
     Galley:{
-      purifier:'M96 71 L153 49 V109 L169 118 V140 L111 161 L96 155Z',
       fridge:'M231 64 L262 51 L301 66 V161 L287 178 L231 172Z'
     },
     Quarters:{fan:'M66 117 L104 108 V159 L68 168Z'},
@@ -190,6 +202,14 @@ const deckArt={
       ctx.save();
       ctx.clip(new Path2D(path));
       cabin(this.relocated);
+      ctx.restore();
+    }
+    if(room==='Galley') {
+      // Move the purifier and its counter together, including the empty shelf.
+      ctx.save();
+      ctx.clip(new Path2D('M41 104 L158 60 V186 L48 226 V166 H41 Z'));
+      ctx.translate(-37,14);
+      cabin(s.parts.purifier.loc==='Workshop'?this.relocated:this.bays);
       ctx.restore();
     }
     for(const [id,x,y,w,h] of items) {
