@@ -119,13 +119,6 @@ function serviceScene() {
     'class="breaker '+power+'" data-power="'+power+'"'+(host==='engine' && s.running?' disabled':''));
   if(host==='pump' && c.open) tools.innerHTML+=B('Test pulse','pulse',
     'class="pulse" title="Protected test under pump load"'+(tripped?' disabled':''));
-  const drivers=s.tools.filter(id=>M.drivers[id]);
-  for(const id of drivers) {
-    tools.innerHTML+=B(M.drivers[id].name,'driver:'+id,
-      'class="driver" aria-pressed="'+(s.driver===id)+'"');
-  }
-  if(s.tools.includes('voltmeter') && c.open && host!=='engine') tools.innerHTML+=B('Voltmeter','driver:voltmeter',
-    'class="driver meter" aria-pressed="'+(s.driver==='voltmeter')+'"');
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
@@ -141,17 +134,6 @@ function serviceScene() {
 }
 function partButton(id) {
   return `<button class="token" data-piece="${id}" data-key="part-${id}">${partArt(id)}<span>${name(id)}</span></button>`;
-}
-function storage() {
-  const host=u.focus;
-  if(!host) { $('storage').replaceChildren(); return; }
-  function bin(loc,target,label) {
-    const items=contents(loc).filter(id=>id!==u.fixture);
-    return `<div class="bin" data-drop="${target}">
-      <button class="binLabel" data-drop="${target}">${label} <b>${items.length}</b></button>
-      ${items.map(partButton).join('')||'<span class="empty">Drop here</span>'}</div>`;
-  }
-  $('storage').innerHTML=bin(M.trays(host),'tray',host==='bench'?'Bench tray':'Local tray')+bin('pouch','pouch','Pouch');
 }
 function sheet(id,filterable=false) {
   const current=M.availableFacts(s,id);
@@ -186,7 +168,7 @@ function context() {
   if(id==='bed') actions=B('Rest · 30 min','rest')+B('Back','dismiss');
   if(u.focus==='engine' && id==='pump') actions=B('Open service view','pump','class="primary"');
   if(part.loc==='bench tray') actions=B('Pack in pouch','pack:'+id);
-  el.innerHTML=actions+sheet(id,true);
+  el.innerHTML=actions+sketch(id)+sheet(id,true);
   if($('category')) $('category').onchange=e=>{
     s.tab=e.target.value;
     context();
@@ -217,13 +199,15 @@ function render() {
   document.querySelector('main').classList.toggle('servicing',!!host);
   $('nav').innerHTML=host?B('‹ '+(host==='pump'?'Main engine':s.room),'back')+'<strong>'+name(host)+'</strong>':
     M.rooms.map(r=>`<button data-room="${r}" class="${s.room===r?'active':''}">${r}</button>`).join('');
+  document.querySelector('main').classList.toggle('folded',!!host && !!u.folded);
+  if(host) $('nav').innerHTML+=B(u.folded?'Show sheet':'Hide sheet','sheet','aria-expanded="'+!u.folded+'"');
   $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
   const crate=s.cargo && !s.docked?' · Crate '+(s.cargo.warm?'warming '+Math.min(s.cargo.warm,M.leg.budget)+'/'+M.leg.budget+' min':'cold'):'';
-  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':'Flight time '+Math.floor(s.time/60)+'h '+s.time%60+'m'+crate;
+  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(s.time%60).padStart(2,'0')+crate;
   $('tools').replaceChildren();
   if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"');
   else $('milestone').replaceChildren();
-  scene();
+  scene(deckArt);
   storage();
   if(s.covers[host]?.open && s.coupling[host]) M.observe(s,s.coupling[host]);
   if(u.selected && M.accessible(s,u.selected)) M.observe(s,u.selected);
@@ -245,6 +229,8 @@ function run(action) {
   const [type,value]=action.split(':');
   const host=u.focus,id=u.selected;
   switch(type) {
+    case 'roll': u.stowed=!u.stowed; sound('roll'); break;
+    case 'sheet': u.folded=!u.folded; break;
     case 'back': return enter(host==='pump'?'engine':null);
     case 'pump': return enter('pump');
     case 'dismiss': return enter(null);
@@ -309,7 +295,7 @@ function journal() {
   $('entries').innerHTML=[...new Set(s.facts.map(f=>f.id))].map(id=>{
     const origin=M.origin(id);
     const loc=s.parts[id].loc;
-    return '<details><summary>'+name(id)+' · '+origin.room+'</summary><p>Now · '+
+    return '<details><summary>'+name(id)+' · '+origin.room+'</summary>'+sketch(id)+'<p>Now · '+
       esc(D[loc]?.name||loc.replace('tray:','Tray · '))+'</p>'+sheet(id)+'</details>';
   }).join('')||'I haven’t seen enough to write anything down yet.';
 }

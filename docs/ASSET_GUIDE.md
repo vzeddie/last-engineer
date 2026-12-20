@@ -2,6 +2,19 @@
 
 The hosted deck currently uses Canvas pixel rooms, an animated engineer and pneumatic door transitions. The active room is illuminated and adjacent rooms are dimmed. Desktop and tablet layouts give the deck and inspector more space. Small screens keep a compact deck view with an optional zoom. Reduced motion skips travel animation while preserving route time.
 
+## Illustrated deck and field kit
+
+The hands-on voyage embeds five additional AI-generated WebP sheets in the standalone build. The Classic voyage retains the original pixel renderer. Keep the artwork separate from the simulation and from interaction targets.
+
+- `cabins.webp` contains four empty rooms. `machines.webp` holds the equipment. `chapter/deck-art.js` maps each object's source crop and destination size. The same dimensions drive deck hit targets. Keep internal parts and hidden specifications out of deck sprites.
+- `crew.webp` holds three engineer poses, the door and the shortcut panel. The renderer removes the near-black matte, tints the suit from appearance settings and slides the leaves behind a clipped frame. `pages/ship.js` owns travel timing, lighting and route selection. The original renderer handles loading and decode failures.
+- `orbit.webp` supplies the ship backdrop and menu illustration. `kit.webp` contains the canvas roll, pockets, tools, notebook, tray and paper. Keep the crops in `chapter/interface.css` aligned when changing this sheet. Add future tools to `kitSlots` in `chapter/kit.js` with an appropriate crop and accessible name.
+- The roll and inspector can collapse independently. The three painted pockets are scenery. Inventory wraps to additional rows and the model still owns every part. The bench uses its own instruments. Notebook sketches reuse the decoded equipment crops and part art. All observations remain selectable text.
+
+Check the layout with a loaded pouch, the meter equipped and a long log on a phone. Check animated and reduced-motion travel, especially the latched shortcut, after editing door or crew art.
+
+## Service views
+
 Service close-ups combine WebP artwork, SVG leads and HTML controls with shared coordinates for artwork, ports and hit regions. Screws show hold progress and a raised loose state. Plugs can be pulled by either end. Live positive contacts glow amber, the bus shows its state in text, and the shaft adapter has visibly different bores stamped with their sizes. Test pulses and faults give visual feedback alongside text and optional sound.
 
 The hands-on engine uses five AI-generated WebP layers in `chapter/art/`. The build embeds them in the standalone HTML. The orange lid slides off the interior. The pump lid uses a crop of the teal cover from that same interior. The bare cradle remains when the player removes the motor. The burnt motor and clean replacement are separate sprites. Each salvaged motor retains its housing when installed in the pump.

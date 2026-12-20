@@ -263,6 +263,18 @@ test('starter clues and personal notes survive reload without changing the class
   const {p,click,act,state}=await open(t);
   await p.evaluate(()=>localStorage.setItem('meridian06','untouched'));
   await click('[data-obj=engine]');
+  assert.ok(await p.locator('.loops .ph2 i').isVisible());
+  await act('roll');
+  assert.ok(await p.locator('#storage').isHidden());
+  await act('roll');
+  await act('driver:ph2');
+  assert.ok(await p.locator('#tools .inHand').isVisible());
+  assert.equal(await p.locator('.loops .ph2').count(),0);
+  await act('driver:ph2');
+  await act('sheet');
+  assert.ok(await p.locator('#context').isHidden());
+  await act('sheet');
+  assert.ok(await p.locator('#context .sketch').isVisible());
   await act('start');
   assert.match(await p.innerText('#lessonBody'),/click, then silence/);
   const time=(await state()).time;
