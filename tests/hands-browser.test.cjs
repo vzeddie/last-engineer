@@ -398,8 +398,8 @@ test('touch bench measures across each shaft and protects the motor during a tes
     await p.reload();
     await act('lab:measure');
     assert.equal(await p.innerText('.gauging output'),mm.toFixed(2)+' mm');
-    const [top,bottom,shaft,beam]=await Promise.all(
-      ['fixedJaw','movingJaw','gaugeShaft','beam'].map(c=>p.locator('.'+c).evaluate(el=>{
+    const [top,bottom,shaft,beam,upper,lower]=await Promise.all(
+      ['fixedJaw','movingJaw','gaugeShaft','beam','insideFixed','insideMoving'].map(c=>p.locator('.'+c).evaluate(el=>{
         // Ignore the decorative stroke when measuring the two contact faces.
         const {x,y,width,height}=el.getBoundingClientRect();
         return {x,y,width,height};
@@ -408,6 +408,9 @@ test('touch bench measures across each shaft and protects the motor during a tes
     assert.ok(Math.abs(bottom.y-shaft.y-shaft.height)<0.1);
     assert.ok(shaft.x+shaft.width>top.x && shaft.x+shaft.width>bottom.x);
     assert.ok(shaft.x+shaft.width<beam.x);
+    assert.ok(Math.abs(upper.y-shaft.y)<0.1);
+    assert.ok(Math.abs(lower.y+lower.height-shaft.y-shaft.height)<0.1);
+    assert.ok(upper.y+upper.height<lower.y);
     assert.ok(Math.abs(shaft.height/(await p.locator('.caliper').boundingBox()).height*941-12*mm)<0.1);
     await act('lab:return');
     const before=(await state()).time;
