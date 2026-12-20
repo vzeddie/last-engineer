@@ -15,6 +15,14 @@
   background:var(--interior) 90% 56% / 240% 240%;
   clip-path:polygon(7% 38%,11% 21%,19% 12%,25% 10%,66% 10%,70% 16%,70% 79%,65% 85%,18% 85%,11% 78%,7% 67%)
 }
+/* Mask the painted recess under each moving head, including when raised.
+   The lid screws are larger than the motor strap screws. */
+.plate.pump .screw {
+  --seat:2.35cqw;
+  background:radial-gradient(circle var(--seat),#211712 48%,#796252 68%,#37271f 91%,transparent 100%)
+}
+.pump .lid .screw {--seat:3.4cqw}
+.pump .lid .screw i {width:58%}
 .engine .module {display:grid;grid-template-rows:1fr;border-radius:10%;isolation:isolate}
 .engine .module span {opacity:0;align-self:end;font-size:clamp(11px,1.9cqw,17px);border-radius:4px;padding:5px}
 .engine .module:is(:hover,:focus-visible,.examined) {outline:2px solid #ffd790;background:#ffbe3914}

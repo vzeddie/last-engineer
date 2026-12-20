@@ -46,6 +46,24 @@ async function open(t,mobile=false) {
 const turn='[data-turn="cover:0"]', tray='.bin[data-drop=tray]', pouch='.bin[data-drop=pouch]';
 const plug=id=>'[data-piece='+id+'][data-end=to]';
 
+// Project the two painted Phillips recesses in interior.webp through the
+// actual lid crop. A successful click alone would miss doubled screw heads.
+async function checkPumpLid(p) {
+  const offsets=await p.locator('.pump .lid').evaluate(lid=>{
+    const style=getComputedStyle(lid,'::before');
+    const [sx,sy]=style.backgroundSize.split(' ').map(v=>parseFloat(v)/100);
+    const [x,y]=style.backgroundPosition.split(' ').map(v=>parseFloat(v)/100);
+    const plate=lid.getBoundingClientRect();
+    return [[997,580],[1302,395]].map(([a,b],i)=>{
+      const head=lid.querySelector('[data-turn="cover:'+i+'"] i').getBoundingClientRect();
+      const dx=(head.x+head.width/2-plate.x)/plate.width-(a/1672*sx+x*(1-sx));
+      const dy=(head.y+head.height/2-plate.y)/plate.height-(b/941*sy+y*(1-sy));
+      return Math.hypot(dx*720,dy*380);
+    });
+  });
+  assert.ok(offsets.every(n=>n<2),'Pump lid screw offsets in plate units: '+offsets);
+}
+
 test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, workshop and reassembly',async t=>{
   const {p,click,act,state,screws,drag}=await open(t);
   await click('[data-obj=engine]');
@@ -68,6 +86,7 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await click('[data-module=pump]');
   await act('pin:pump');
   await act('pump');
+  await checkPumpLid(p);
   await screws('cover',2);
   await click('.hatch');
   assert.ok(await texture('.plate.pump'));
@@ -181,6 +200,7 @@ test('touch voyage with a collar, early release, sound settings and keyboard tig
   await click('.hatch');
   await click('[data-module=pump]');
   await click('[data-module=pump]');
+  await checkPumpLid(p);
   await screws('cover',2);
   await click('.hatch');
   await click(plug('ep'));
