@@ -34,7 +34,7 @@ const serviceCovers={
   fan:{points:[[166,187],[550,187]],bounds:[358,187,293,223],label:'Lift guard'},
   purifier:{points:[[356,90],[661,288]],bounds:[509,188,210,228],label:'Lift pump lid'},
   engine:{points:[[62,105],[661,275],[660,105],[62,275]],bounds:[360,190,490,163]},
-  pump:{points:[[123,243],[438,63]],bounds:[310,176,270,178]},
+  pump:{points:[[123,264],[438,85]],bounds:[310,176,270,178]},
   fridge:{points:[[44,105],[676,288],[676,105],[44,288]],bounds:[360,196,548,182]}
 };
 function hatch(host) {
