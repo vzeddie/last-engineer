@@ -55,7 +55,7 @@ function roomItems(room,art) {
   const ids=Object.keys(D).filter(k=>s.parts[k].loc===room);
   const slots=ids.length===1?[[240,209]]:ids.length===2?[[152,213],[328,213]]:
     [[172,150],[307,150],[240,238],[122,206],[360,206]];
-  return ids.map((id,i)=>[id,...(art?.positions?.[room]?.[id]||slots[i])]);
+  return ids.map((id,i)=>[id,...(art?.fixtures[room][id]||slots[i])]);
 }
 
 function drawDoor(ctx,door,opening,art) {
@@ -65,17 +65,17 @@ function drawDoor(ctx,door,opening,art) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(deck[door.from][0]<deck[door.to][0]?1:-1,1);
+  if(art?.crew) {
+    art.door(ctx,opening,light,door.shortcut);
+    ctx.restore();
+    return;
+  }
   // Threshold deck plates run between the floor edges.
   for(let i=-26;i<=26;i++) {
     for(let j=-36;j<=36;j++) {
       ctx.fillStyle=Math.abs(i)>23?'#8292a1':j%9===0?'#273a50':'#485d72';
       ctx.fillRect(i+j,Math.round((j-i)/2),1,1);
     }
-  }
-  if(art?.crew) {
-    art.door(ctx,opening,light,door.shortcut);
-    ctx.restore();
-    return;
   }
   // Two sliding leaves in a sloped frame with recessed lights.
   for(let i=-34;i<=34;i++) {
@@ -160,7 +160,7 @@ function scene(art) {
     layers.push({room,x,y,surface,renderer,draw});
     if(room!==s.room) continue;
     for(const [id,a,b] of items) {
-      const [w,h]=art?.objects[id]?.slice(4) || ({engine:[172,126],bed:[120,72],fridge:[76,108],fan:[62,84],
+      const [w,h]=art?.fixtures[room][id]?.slice(2) || ({engine:[172,126],bed:[120,72],fridge:[76,108],fan:[62,84],
         purifier:[74,90],bench:[110,92],tester:[74,56]})[id];
       const hit=document.createElement('button');
       hit.className='machine';
@@ -186,8 +186,11 @@ function scene(art) {
       render();
     };
     const [x,y]=doorway(shortcut);
-    place(stage,control,x,y+12,86,77);
+    const panel=art?.panels[s.room];
+    if(panel) place(stage,control,...world(s.room,panel[0],panel[1]),...panel.slice(2));
+    else place(stage,control,x,y+12,86,77);
   }
+  art?.addOutlines(stage,s.room);
   canvas.onclick=e=>{
     const bounds=canvas.getBoundingClientRect();
     const x=(e.clientX-bounds.left)*1000/bounds.width;
@@ -255,13 +258,24 @@ function scene(art) {
       $('nav').inert=traveling;
       if(art) ctx.clearRect(0,0,1000,588);
       else ctx.drawImage(background,0,0);
+      // In a furnished room, the near wall hides the incoming airlock.
+      // Keep the full route visible during a crossing.
+      const inside=art?.bays && !traveling;
+      const paintDoor=d=>{
+        ctx.globalAlpha=inside && d.from!==actor.room ? .4 : 1;
+        drawDoor(ctx,d,d.shortcut&&s.doorOpen?1:d===door?opening:0,art);
+        ctx.globalAlpha=1;
+      };
       for(const r of layers) {
+        if(inside && r.room===actor.room) {
+          for(const d of M.doors) if(d.to===actor.room) paintDoor(d);
+        }
         if(r.room===actor.room) r.draw(reducedMotion.matches?4:tick);
         ctx.globalAlpha=r.room===actor.room?1:.37;
         ctx.drawImage(r.surface,r.x-240,r.y-182);
       }
       ctx.globalAlpha=1;
-      for(const d of M.doors) drawDoor(ctx,d,d.shortcut&&s.doorOpen?1:d===door?opening:0,art);
+      for(const d of M.doors) if(!inside || d.to!==actor.room) paintDoor(d);
       const step=reducedMotion.matches?4:tick;
       if(art?.crew) art.paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
       else paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);

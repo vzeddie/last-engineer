@@ -56,9 +56,34 @@ main:not(.servicing) #tools,main:not(.servicing) #storage {display:none}
 }
 
 /* Keep equipment names available to assistive technology. */
-html:not(.hints) .pixelRoom :is(.machine,.doorControl):not(:focus-visible) span {opacity:0;pointer-events:none}
-html:not(.hints) #guide ~ #workspace [data-obj=engine]:not(:focus-visible):not(:hover) {outline:none}
-.pixelRoom[data-occupied=Quarters] .doorControl span {right:auto;left:72%}
+html:not(.hints) #scene:not(.scanning) .pixelRoom :is(.machine,.doorControl):not(:focus-visible) span {opacity:0;pointer-events:none}
+#guide ~ #workspace .pixelRoom :is(.machine,.doorControl):not(:focus-visible) {outline:none;background:transparent}
+#highlight svg {vertical-align:middle;margin-right:6px}
+#highlight[aria-pressed=true] {color:#ffda99;border-color:#d1a15f;background:#683e21}
+@media(max-width:1250px),(max-height:510px) {
+  main:not(.servicing) #flightBar #highlight {font-size:0;padding:5px 8px;min-height:34px}
+  #highlight svg {margin:0}
+}
+@media(max-width:390px) {
+  main:not(.servicing) header #notebook {font-size:0;padding:5px 9px}
+  main:not(.servicing) #notebook:before {margin:0;font-size:14px}
+}
+#scene .outlines {
+  display:none;position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none;
+  stroke:#ffe897;stroke-width:1.6;stroke-linejoin:round;fill:#ffc75e2b;
+  filter:drop-shadow(0 0 3px #ffab22);
+}
+#scene.scanning .pixelRoom:not(.traveling) .outlines {display:block}
+#scene .pixelRoom.traveling :is(.machine,.doorControl) span {opacity:0}
+.pixelRoom .machine span,.pixelRoom .doorControl span {pointer-events:none}
+.pixelRoom .machine[data-obj=tester] span {left:auto;right:0;transform:none}
+.pixelRoom .machine[data-obj=bench] span {left:28%}
+.pixelRoom .machine[data-obj=fan] span {left:65%}
+.pixelRoom[data-occupied=Quarters] .doorControl span {right:auto;left:50%;transform:translateX(-50%);bottom:100%}
+.pixelRoom[data-occupied=Workshop] .machine[data-obj=fridge] span {left:0;transform:none;top:100%;bottom:auto}
+.pixelRoom[data-occupied=Workshop] .machine[data-obj=purifier] span {left:12%}
+.pixelRoom[data-occupied=Workshop] .machine[data-obj=fan] span {left:36%}
+.pixelRoom[data-occupied=Workshop] .machine span {font-size:11px}
 html:not(.hints) .coffee .catch span {visibility:hidden}
 #shipMenu .hintSwitch {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 #showHints {width:20px;height:20px;accent-color:#f4b551}

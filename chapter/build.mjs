@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 export function chapter(read,classic,menu) {
   // Embed each texture once so the downloadable voyage also works offline.
-  const textures=['closed','interior','cradle','burnt','spare','galley','quarters','filtration','station','gauge','kit','orbit','cabins','machines','crew','coffee'].map(key=>{
+  const textures=['closed','interior','cradle','burnt','spare','galley','quarters','filtration','station','gauge','kit','orbit','cabins','relocated','machines','crew','coffee'].map(key=>{
     const file=new URL('./art/'+key+'.webp',import.meta.url);
     return '--'+key+':url(data:image/webp;base64,'+readFileSync(file,'base64')+')';
   }).join(';');
@@ -30,6 +30,7 @@ export function chapter(read,classic,menu) {
     read('chapter/bench.js'),
     read('chapter/caliper.js'),
     read('chapter/kit.js'),
+    read('chapter/driver.js'),
     read('chapter/input.js'),
     portion(guide,'const lessons','function liveLesson'),
     read('chapter/thoughts.js'),
@@ -47,7 +48,7 @@ export function chapter(read,classic,menu) {
       <h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>`)
     .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
     .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
-    <p>Pinch or scroll over the ship to zoom and drag to look around. Whole ship shows the entire deck. Open Interactive items for a list of what you can reach here. Tap a machine to inspect it.</p>
+    <p>Pinch or scroll over the ship to zoom and drag to look around. Whole ship shows the entire deck. Tap Highlight or press H to find nearby equipment. Menu → Interactive items lists the controls you can reach here. Tap a machine to inspect it.</p>
     <p>Isolating power prevents arcs. Pick up the Phillips from the tool roll below the machine and hold each screw until it clicks. Select the tool above the machine to put it away. Lift the cover. Hold again to tighten after seating the cover.</p>
     <p>Tap a motor to see what still holds it. Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
     <p>In the Galley, the orange switch brews espresso. Open the brewer to trace the water path. Select a part to see what holds it. Tap a plug or spring clip to release or refit it. The hose needs a fitting at each end. Live plugs trip the brewer breaker.</p>
@@ -57,6 +58,11 @@ export function chapter(read,classic,menu) {
     <p>Put a part in the vise. Check the catalog drawers or measure a shaft with the calipers. Tap the red and black clips, turn the dial and press the red switch for a protected test. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
   return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+read('chapter/donors.css')+read('chapter/bench.css')+read('chapter/interface.css')+read('chapter/brewer.css')+read('chapter/deck.css')+'</style></head><body>'+
-    read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html'))+model+'</script><script>'+js+'</script>'+
+    read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html').replace('<button id="roomZoom"',`
+      <button id="highlight" aria-pressed="false" aria-keyshortcuts="H" title="Highlight interactive items (H)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/>
+        </svg>Highlight</button>
+      <button id="roomZoom"`))+model+'</script><script>'+js+'</script>'+
     chapterMenu+'<script>'+read('chapter/interactions.js')+'</script></body></html>';
 }

@@ -608,3 +608,74 @@ test('wheel zoom and a mouse drag over a dark room leave the voyage alone',async
   await click('#notebook');
   assert.equal(await p.locator('#log').evaluate(el=>el.getAnimations().length),0);
 });
+
+test('highlight is temporary and follows the actual equipment after a move',async t=>{
+  const {p,click,act,state}=await open(t,true);
+  const highlight=p.locator('#highlight');
+  const outlines=p.locator('.outlines');
+  const before=await state();
+  assert.ok(await outlines.isHidden());
+  assert.equal(await highlight.getAttribute('aria-pressed'),'false');
+  await click('#highlight');
+  assert.equal(await highlight.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await outlines.boundingBox(),await p.locator('.pixelRoom canvas').boundingBox());
+  assert.equal(await p.locator('.machine span').evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.deepEqual(await state(),before);
+  await click('[data-room=Galley]');
+  assert.equal(await highlight.getAttribute('aria-pressed'),'false');
+  await click('#highlight');
+  assert.equal(await outlines.locator('path').count(),3);
+  await click('[data-obj=purifier]');
+  assert.ok(await highlight.isHidden());
+  await act('move');
+  assert.equal((await state()).room,'Workshop');
+  await click('#highlight');
+  assert.equal(await p.locator('.machine').count(),3);
+  assert.equal(await outlines.locator('path').count(),4); // three machines and the shortcut
+  await click('.doorControl');
+  assert.match(await p.innerText('#context'),/Pneumatic door/);
+  await act('dismiss');
+  await click('[data-obj=purifier]');
+  await act('back');
+  await click('[data-room=Galley]');
+  assert.equal(await p.locator('[data-obj=purifier]').count(),0);
+  await p.keyboard.press('h');
+  assert.equal(await outlines.locator('path').count(),2);
+  assert.equal(await highlight.getAttribute('aria-pressed'),'true');
+  await click('#highlight');
+  assert.equal(await highlight.getAttribute('aria-pressed'),'false');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('meridian.hands.hints')),null);
+});
+
+test('screw friction stops on release and the finishing sound follows the turn',async t=>{
+  const {p,act,click,hold}=await open(t);
+  await click('[data-obj=engine]');
+  await act('driver:ph2');
+  await p.evaluate(()=>{
+    window.driverSounds=[];
+    const proto=AudioBufferSourceNode.prototype,play=proto.start,stop=proto.stop;
+    proto.start=function(...args) {
+      const samples=this.buffer.getChannelData(0);
+      let peak=0;
+      for(const x of samples) peak=Math.max(peak,Math.abs(x));
+      window.driverSounds.push(this.record={duration:this.buffer.duration,peak});
+      return play.apply(this,args);
+    };
+    proto.stop=function(...args) {
+      this.record.stopped=true;
+      return stop.apply(this,args);
+    };
+  });
+  await hold(turn,true);
+  await p.waitForTimeout(600);
+  const sounds=()=>p.evaluate(()=>window.driverSounds);
+  const cancelled=await sounds();
+  assert.equal(cancelled.length,1);
+  assert.ok(cancelled[0].stopped);
+  await hold(turn);
+  await hold(turn);
+  const [,loosen,free,tighten,seated]=await sounds();
+  assert.ok(loosen.duration>.5 && tighten.duration>.5);
+  assert.ok(free.duration<.2 && seated.duration<.2 && free.duration!==seated.duration);
+  assert.ok((await sounds()).every(({peak})=>peak>.005 && peak<.17));
+});

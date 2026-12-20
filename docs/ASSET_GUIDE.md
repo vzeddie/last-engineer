@@ -4,9 +4,11 @@ The hosted deck currently uses Canvas pixel rooms, an animated engineer and pneu
 
 ## Illustrated deck and field kit
 
-The hands-on voyage embeds five additional AI-generated WebP sheets in the standalone build. The Classic voyage retains the original pixel renderer. Keep the artwork separate from the simulation and from interaction targets.
+The hands-on voyage embeds AI-generated WebP sheets in the standalone build. The Classic voyage retains the original pixel renderer. Keep the artwork separate from the simulation and from interaction targets.
 
-- `cabins.webp` contains four empty rooms. `machines.webp` holds the equipment. `chapter/deck-art.js` maps each object's source crop and destination size. The same dimensions drive deck hit targets. Keep internal parts and hidden specifications out of deck sprites.
+- `cabins.webp` contains four furnished rooms. Equipment shares the perspective, wear and lighting of the surrounding room. `relocated.webp` shows the same rooms with the fridge, purifier and fan moved into the Workshop. Both atlases are 1536 × 1024. `machines.webp` supplies notebook illustrations.
+- In `chapter/deck-art.js`, `moved` defines matching regions for both ends of each move. Composite only the regions whose donor is in the Workshop. Check individual moves and all three together. Keep the cases of adjacent appliances clear of each region.
+- Use 480 × 310 room coordinates throughout. Each `fixtures` entry gives the bottom center, width and height of a button. Trace the casing separately in `outlines` for Highlight. Check both the outline and the button on a narrow phone. Leave enough surrounding space for touch. `framing` allows an off-center room to keep its outer equipment reachable.
 - `crew.webp` holds three engineer poses, the door and the shortcut panel. The renderer removes the near-black matte, tints the suit from appearance settings and slides the leaves behind a clipped frame. `pages/ship.js` owns travel timing, lighting and route selection. The original renderer handles loading and decode failures.
 - `orbit.webp` supplies the ship backdrop and menu illustration. `kit.webp` contains the canvas roll, pockets, tools, notebook, tray and paper. Keep the crops in `chapter/interface.css` aligned when changing this sheet. Add future tools to `kitSlots` in `chapter/kit.js` with an appropriate crop and accessible name.
 - The roll and inspector can collapse independently. The three painted pockets are scenery. Inventory wraps to additional rows and the model still owns every part. The bench uses its own instruments. Notebook sketches reuse the decoded equipment crops and part art. All observations remain selectable text.
@@ -26,6 +28,8 @@ Keep the crop positions in `chapter/donors.css` aligned with `serviceCovers` and
 The galley fridge uses a separate AI-generated atlas in `chapter/art/galley.webp`. The three regions show the bay, removable grille and finned motor. The motor follows the part into the pouch, bench and pump. In the fridge its shaft faces the coils, its mounting screws sit on the lower rails, and its leads run to the terminal block on the right. The coils and compressor are scenery for now. Use `serviceCovers` and `driveLayouts` in `chapter/surface.js` for appliance-specific footprints. Check polarity marks and screw clearance at phone width.
 
 Each screw advances in three strokes over the existing hold duration. CSS rotates the recess and exposes the threads while the outer highlight stays fixed. Tightening reverses the sequence. Reduced motion keeps the ring and final position. Only a complete hold changes the simulation.
+
+`chapter/driver.js` generates a single Web Audio buffer for the strokes. Its pressure curve follows the pauses in the CSS animation. Early release fades the friction immediately. Only a successful turn plays the loose washer or seated screw sound, with electrical trips taking precedence. Keep the animation and final position usable with sound off.
 
 To change the artwork, align the masks in `chapter/engine.css` with the button and terminal centers in `chapter/surface.js`. The 720 × 380 interaction coordinates scale independently along each axis to the 1672 × 941 plate. On the pump, negative is above positive. Wires, grips, probes, fasteners and the adapter still follow simulation state. Check the open pump from the parent view as well as the close-up. Browser tests check texture decoding and the repair sequence. Visually verify registration after replacing any layer.
 

@@ -1,10 +1,24 @@
 // The canvas and its HTML hit areas move together, in 1000 x 588 deck units.
 // The visible frame excludes the controls, even when the tutorial wraps.
+// A local scan lasts until dismissed, entering a machine, or changing rooms.
+const highlight=$('highlight');
+function showFixtures(on) {
+  $('scene').classList.toggle('scanning',on);
+  highlight.setAttribute('aria-pressed',String(on));
+}
+highlight.onclick=()=>showFixtures(highlight.getAttribute('aria-pressed')!=='true');
+document.addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='h' || e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
+    u.focus || document.querySelector('dialog[open]') || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  highlight.click();
+});
+
 const deckResize=new ResizeObserver(()=>refreshZoom());
 deckResize.observe($('workspace'));
 function refreshZoom() {
   const toggle=$('roomZoom');
-  toggle.hidden=!!u.focus;
+  toggle.hidden=highlight.hidden=!!u.focus;
+  if(u.focus || u.camera?.room!==s.room) showFixtures(false);
   const stage=$('scene').querySelector('.pixelRoom');
   if(!stage) return;
   const frame=$('workspace').getBoundingClientRect();
@@ -12,7 +26,8 @@ function refreshZoom() {
   if(!w || !h) return;
   const fit=Math.min(w/1000,h/588);
   // Keep the active room reachable on narrow phones and short landscape displays.
-  const fill=Math.max(fit,Math.min(Math.max(innerWidth/1000,innerHeight/588),w/370,h/248));
+  const {width:roomWidth=370,offset=0}=deckArt.framing[s.room]||{};
+  const fill=Math.max(fit,Math.min(Math.max(innerWidth/1000,innerHeight/588),w/roomWidth,h/248));
   const view=u.camera??={mode:'room'};
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
   const bound=(n,span,visible)=>span<visible?(visible-span)/2:clamp(n,visible-span,0);
@@ -33,7 +48,7 @@ function refreshZoom() {
     view.room=s.room;
     const [x,y]=deck[s.room];
     const k=mode==='whole'?fit:fill;
-    apply(k,w/2-k*x,h/2-k*(y-34));
+    apply(k,w/2-k*(x+offset),h/2-k*(y-34));
   }
   if(view.room!==s.room || view.mode!=='free') center(view.mode==='whole'?'whole':'room');
   else {

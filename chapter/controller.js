@@ -44,6 +44,10 @@ function perform(a) {
   else if(testing && s.lastFailure) sound('blocked');
   else if(a.type==='test') sound(spins?'spin':'blocked');
   else if(testing) sound('spin');
+  else if(a.type==='turn') {
+    const screws=a.group==='cover'?s.covers[a.host].screws:s.mounts[a.host];
+    sound(screws[a.index]?'seated':'free');
+  }
   else sound(a.type==='lift'?'drop':'snap');
   const started=a.type==='start' && s.running;
   if(started) sound('spinup');
