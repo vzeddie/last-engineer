@@ -103,3 +103,8 @@ dialog::backdrop {background:#030810cc;backdrop-filter:blur(4px)}
   #storage .token .partArt {height:31px}
   .pixelRoom .machine span {font-size:9px}
 }
+/* A tapped motor points out only the restraints still physically attached. */
+.plate .retaining {outline:2px dashed #ffd48b;outline-offset:1px;box-shadow:0 0 9px #ffae47}
+#scene:has(.pixelRoom) {overflow:clip}
+#scene .pixelRoom {transform-origin:0 0;touch-action:none;user-select:none}
+#scene .pixelRoom.traveling {transform:none!important}

@@ -36,6 +36,26 @@ The built site still draws its catalog and DC solver from the v0.6 inline script
 - `chapter/input.js` owns pointer capture, keyboard holds, drag previews, cancellation and generated Web Audio. Only completed gestures submit actions. `chapter/surface.js` shares one coordinate system for artwork, sockets and paths. `chapter/controller.js` renders the current view and handles persistence. `chapter/thoughts.js` derives dialogue without executing commands.
 - `meridian.hands.v1` keeps the new voyage separate from `meridian06`. Tool selection, trays and notes persist. In-progress gestures are transient. Specialist drivers have capability definitions, but the first voyage uses Phillips hardware throughout. New hardware needs a matching visible head design and a reachable source for its tool. Specialist rewards, richer donor simulation and multi-voyage progression remain future work.
 
+### Service rules
+
+The playable engine housing and four drive bays use [chapter/service.js](../chapter/service.js). Each profile declares cover and mount drives, the receiving shaft diameter in mm, and keyed DC supply and motor ports. A shared supply names its root housing. The pump therefore uses the engine breaker. The registry validates these declarations against the catalog and driver capabilities at startup, then freezes them. The handoff between the two models keeps the current save format.
+
+- A captive screw is identified by housing, group and index. Preserve array order across artwork and save changes. One mounting screw can use a specialist bit while its neighbors remain accessible. Check the housing and the cover before reporting any bit.
+- The location in `parts` determines what is installed now. The original catalog parent is provenance. `restraints` returns null for inaccessible or inapplicable parts, an empty list for a free part and the visible plug ends, tight screws and adapter otherwise. The same query drives motor movement, selection outlines and tutorial observations. A lead dangling from the motor still holds it.
+- `sockets` reports unoccupied contacts for one side of an exposed bay. Reversed polarity remains a physical possibility. Breaker hazards use a complete path regardless of polarity. Donor operation additionally needs correct polarity, secure hardware, a fitted shaft, a working motor, the appliance in its original room and live power. The donor check still approximates performance. Pump load tests use the separate DC solver.
+- Submit mutations through `execute` in [chapter/model.js](../chapter/model.js). That layer owns the transaction, tray or pouch destination, breaker consequences, observations and flight clock. An invalid attempt discards the working copy. A valid live mistake can commit a trip. The legacy solver reads a bolt count derived from the individual mount states.
+
+#### Adding equipment
+
+1. Define a unique housing and its initial parts in the playable catalog. Keep the root v0.6 reference intact. Add a profile to `shipAssemblies()`. For an existing motor mechanism, start with `drive()` and override only the differences. Add a migration for existing saves before shipping new instances or changing fastener indices.
+2. Keep physical rules independent of placement. Supply the deck anchor, artwork, service layout and matching visible fastener heads separately. See [the art guide](ASSET_GUIDE.md). Offer a reachable tool before making a new mechanism mandatory.
+3. Exercise the new profile with the same commands players use. The winch in [the model tests](../tests/hands.test.cjs) demonstrates a mixed Phillips and Torx mount, rejected attempts without time loss, direct packing and reinstallation. It is a test fixture only. Verify service access, recovery, visible clues, save and resume, mouse and touch.
+4. A bay currently supports one motor, two DC contacts per side and one optional adapter. Multiple loads, clips, belts, fluid ports and solder joints need their own connection rules and tests. The door control and workbench remain separate. The catalog still uses one ID per instance, and room capacity, presentation and voyage effects still require authored changes.
+
+### Deck camera
+
+[chapter/camera.js](../chapter/camera.js) stores scale and normalized pan in the transient view. Pinching keeps the deck point under the finger midpoint within deck bounds. A drag past seven CSS pixels or a second contact cancels activation. Travel shows the whole route and recenters at the chosen scale on arrival. Returning from service preserves the previous framing. Camera movement costs no flight time and never edits saves. The deck owns these gestures only within its bounds. Service views retain their existing hold and drag controls. Chromium touch emulation covers the gesture sequence. Device ergonomics and Safari remain unverified.
+
 ### Chapter Two
 
 `depart` moves a docked Chapter One save into Chapter Two in place. The save gains `chapter`, `cargo.warm` and an `ohms` contact resistance on one lead instance. Older version 2 saves read as Chapter One. The chapter's `evaluate` wraps the reference solver and subtracts the extra I·R drop. The meter computes node voltages from the same approximate current and the reference copper table, which is copied into the chapter model. `execute` accrues cargo warm time from the pre-action fridge state.

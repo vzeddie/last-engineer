@@ -41,7 +41,7 @@ function liveLesson() {
   const m=M.motorAt(s,host);
   if(!m) return host==='pump' && bag().some(k=>D[k].kind==='motor' && k!=='old')?'fit':'salvage';
   if(host!=='pump'||m==='old') return 'detach';
-  if(s.parts[m].bolts<2) return 'fit';
+  if(!s.mounts[host].every(Boolean)) return 'fit';
   return Object.values(s.edges).filter(e=>e.from && e.to===m).length===2?'close':'wire';
 }
 
@@ -172,12 +172,13 @@ function explain(key) {
   }
   if(key==='detach') {
     const motor=M.motorAt(s,h);
-    const attached=Object.values(s.edges).filter(e=>e.to===motor);
+    const held=M.service.restraints(s,h,motor);
+    const attached=held.filter(part=>part.kind==='plug');
     if(attached.length===1) return 'One plug left on the motor. I’ll leave the far end where it is.';
     if(attached.length && h==='purifier') return 'Those leads run from the brass posts to the motor. I’ll pull the motor ends, negative first.';
     if(attached.length && h==='fridge') return 'The motor plugs are just left of that cream terminal block. Negative first, then positive.';
     if(attached.length) return 'The motor plugs are on the right. Negative off first, then positive. I’ll tug them free or tap them out. The other ends can stay put.';
-    if(s.parts[motor].bolts) return 'Leads clear. I’ll hold the driver on the mounting screws above and below the motor.';
+    if(held.some(part=>part.kind==='screw')) return 'Leads clear. I can see where the mounting screws hold the motor down.';
     if(s.coupling[h]) return 'It’s still coupled to the shaft. I’ll slide the brass adapter off first.';
     return 'That should lift right out. Into the pouch if it’s coming with me, onto the tray if it’s staying here.';
   }

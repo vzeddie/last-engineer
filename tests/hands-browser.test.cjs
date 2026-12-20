@@ -41,7 +41,7 @@ async function open(t,mobile=false) {
     for(let i=0;i<n;i++) await hold('[data-turn="'+group+':'+i+'"]');
   };
   const drag=async(a,b)=>p.locator(a).first().dragTo(p.locator(b).first());
-  return {p,click,act,state,hold,screws,drag};
+  return {p,click,act,state,hold,screws,drag,cdp};
 }
 const turn='[data-turn="cover:0"]', tray='.bin[data-drop=tray]', pouch='.bin[data-drop=pouch]';
 const plug=id=>'[data-piece='+id+'][data-end=to]';
@@ -296,10 +296,7 @@ test('starter clues and personal notes survive reload without changing the class
 
 // Chapter One by the cabin fan, played on the model, leaves a docked save to start from.
 function dockedSave() {
-  const vm=require('node:vm');
-  const sandbox={module:{},structuredClone};
-  vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],sandbox);
-  const M=vm.runInNewContext(readFileSync(resolve(cwd,'chapter/model.js'),'utf8')+'\ncreateChapter(module.exports)',sandbox);
+  const {model:M}=require('./chapter-fixture.cjs')(html);
   let s=M.fresh();
   const d=(type,host,o={})=>{s=M.execute(s,{type,host,...o}).state;};
   const all=(h,g)=>M.hardware[h][g].forEach((_,index)=>d('turn',h,{group:g,index,driver:'ph2'}));
@@ -379,6 +376,10 @@ test('phone salvage leaves the purifier empty and the blue motor in the pouch',a
   await screws('cover',2);
   await click('.hatch');
   assert.ok(await p.isVisible('.purifier .installed .motorSprite.water'));
+  await click('.installed');
+  assert.match(await p.innerText('#cue'),/2 plugs.*2 mounting screws.*shaft adapter/);
+  assert.equal(await p.locator('#plate .retaining').count(),5);
+  assert.equal(await p.locator('#storage .possible').count(),0);
   await click(plug('wn'));
   await click(plug('wp'));
   await click('[data-piece=collar]');
@@ -437,4 +438,34 @@ test('touch bench measures across each shaft and protects the motor during a tes
     assert.equal(await p.locator('#fixture.testing').count(),id==='cold'?1:0);
     await act('pack:'+id);
   }
+});
+
+test('pinching over a machine and panning never open it or spend time',async t=>{
+  const {p,click,act,state,cdp}=await open(t,true);
+  const deck=p.locator('.pixelRoom');
+  const box=await deck.boundingBox();
+  const engine=await p.locator('[data-obj=engine]').boundingBox();
+  const x=engine.x+engine.width/2,y=engine.y+engine.height/2;
+  const touch=(type,...xs)=>cdp.send('Input.dispatchTouchEvent',{
+    type,touchPoints:xs.map((x,id)=>({x,y,id}))
+  });
+  const before=await state();
+  await touch('touchStart',x-16,x+16);
+  await touch('touchMove',x-32,x+32);
+  await touch('touchEnd');
+  const enlarged=await deck.boundingBox();
+  assert.ok(Math.abs(enlarged.width-2*box.width)<2);
+  await touch('touchStart',x);
+  await touch('touchMove',x+36);
+  await touch('touchEnd');
+  const moved=await deck.boundingBox();
+  assert.ok(Math.abs(moved.x-enlarged.x-36)<2);
+  assert.deepEqual(await state(),before);
+  await click('[data-obj=engine]');
+  await act('back');
+  assert.deepEqual(await deck.boundingBox(),moved);
+  await click('#roomZoom');
+  assert.deepEqual(await deck.boundingBox(),box);
+  await click('[data-obj=engine]');
+  assert.ok(await p.isVisible('#plate.engine'));
 });
