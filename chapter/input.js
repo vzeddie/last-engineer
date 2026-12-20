@@ -39,12 +39,13 @@ function sound(kind) {
       source.start();
       return;
     }
-    if(kind==='turn' || kind==='snap') {
+    if(['loosen','tighten','free','seated'].includes(kind)) return driverSound(audio,kind);
+    if(kind==='snap') {
       // A short metal tooth strike with a decaying scrape. Audio is generated
       // on the first gesture and never requires a download.
       const ticks=audio.createBuffer(1,Math.floor(audio.sampleRate*.046),audio.sampleRate);
       const samples=ticks.getChannelData(0);
-      const pitch=kind==='turn'?1700:940;
+      const pitch=940;
       for(let i=0;i<samples.length;i++) {
         const t=i/audio.sampleRate;
         samples[i]=.22*((Math.random()-.5)*Math.exp(-t*130)+Math.sin(t*pitch*2*Math.PI)*Math.exp(-t*220));
@@ -187,7 +188,7 @@ function pick(id,end) {
 function release() {
   if(!gesture) return;
   clearTimeout(gesture.timer);
-  clearInterval(gesture.ratchet);
+  gesture.stopDriver?.();
   gesture.el.classList.remove('turning','pulling');
   gesture.ghost?.remove();
   if(gesture.clip) gesture.el.style.translate='';
@@ -208,8 +209,7 @@ function turn(el) {
     return;
   }
   el.classList.add('turning');
-  sound('turn');
-  gesture.ratchet=setInterval(()=>sound('turn'),Math.ceil(holdMs/3));
+  gesture.stopDriver=sound(el.classList.contains('free')?'tighten':'loosen');
   gesture.timer=setTimeout(()=>{
     release();
     perform(action);
