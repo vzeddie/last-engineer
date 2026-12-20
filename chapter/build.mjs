@@ -18,6 +18,7 @@ export function chapter(read,classic,menu) {
   const guide=read('pages/guide.js');
   const js=[
     '(()=>{',
+    read('chapter/service.js'),
     read('chapter/model.js'),
     read('chapter/controller.js'),
     portion(read('pages/rooms.js'),'function pixelRoom','function select('),
@@ -30,7 +31,9 @@ export function chapter(read,classic,menu) {
     read('chapter/input.js'),
     portion(guide,'const lessons','function liveLesson'),
     read('chapter/thoughts.js'),
-    guide.slice(guide.indexOf('const guideKey=')).replace('meridian.tutorial.visible','meridian.hands.guide'),
+    portion(guide,'const guideKey=','const largeScreen=').replace('meridian.tutorial.visible','meridian.hands.guide'),
+    read('chapter/camera.js'),
+    guide.slice(guide.indexOf('try { if(localStorage.getItem(guideKey)')),
     "document.documentElement.style.setProperty('--turn-time',holdMs+'ms');render();})();"
   ].join('\n');
   const chapterMenu=menu.replaceAll('meridian06','meridian.hands.v1')
@@ -38,8 +41,9 @@ export function chapter(read,classic,menu) {
     .replace('<h3>On board</h3>','<h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>')
     .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
     .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
-    <p>Choose a machine. Isolating power prevents arcs. Pick up the Phillips from the tool roll below the machine and hold each screw until it clicks. Select the tool above the machine to put it away. Lift the cover. Hold again to tighten after seating the cover.</p>
-    <p>Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
+    <p>Pinch the ship to zoom and drag to look around. Whole ship resets the view. Tap a machine to inspect it.</p>
+    <p>Isolating power prevents arcs. Pick up the Phillips from the tool roll below the machine and hold each screw until it clicks. Select the tool above the machine to put it away. Lift the cover. Hold again to tighten after seating the cover.</p>
+    <p>Tap a motor to see what still holds it. Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
     <p>Meridian’s live drives can trip their breaker if you disturb a mount with the circuit connected, remove positive first or reconnect positive last. Follow the actual supply leads. A reset costs six flight minutes and leaves the drive isolated. These rules model the fictional ship only.</p>
     <p>Test pulse checks the exposed pump under load before you close the covers. It uses a separate protected supply.</p>
     <p>After delivery, the voltmeter reads between any two contacts you tap. Leave the probes on and run a test pulse to read under load.</p>

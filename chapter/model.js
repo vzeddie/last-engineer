@@ -1,23 +1,15 @@
 // The hands-on chapter shares Meridian's DC solver, room graph and catalog.
 // Persistent locations are the only inventory. No drag or selection state here.
-function createChapter(base) {
+function createChapter(base,profiles) {
   // This page has a private copy of the catalog shared with its DC solver.
   // The pump still judges performance at the delivered voltage, never origin.
   const D=base.def;
   Object.assign(D.water,{torque:.08});
   Object.assign(D.cold,{shaft:4,rpm:4200,a:8.5,torque:.36});
-  D.fridge.shaft=4;
   D.collar.name='4 ↔ 5 mm shaft adapter';
-  const sourceOf=host=>host==='pump'?'engine':host;
   function powerState(s,host) {
     const source=sourceOf(host);
     return s.trips[source]?'tripped':s.isolated[source]?'isolated':'live';
-  }
-  // Meridian's fictional protected DC bus. Follow the connected supply ends
-  // even when a player has swapped colors or reversed motor polarity.
-  function complete(s,host) {
-    const edges=Object.values(s.edges).filter(e=>e.host===host && e.to);
-    return ['plus','minus'].every(port=>edges.some(e=>e.from===port));
   }
   function trip(s,host,reason) {
     s.trips[sourceOf(host)]=reason;
@@ -34,7 +26,11 @@ function createChapter(base) {
   };
   const trays=id=>id==='bench'?'bench tray':'tray:'+id;
   const requireThat=(ok,why)=>{ if(!ok) throw Error(why); };
-  const motorAt=(s,host)=>base.children(s,host).find(id=>D[id].kind==='motor');
+  const service=createService(base,drivers,profiles);
+  const {sourceOf,motorAt,hardware,complete,canTurn,restraints,sockets}=service;
+  // Keep catalog observations and the legacy solver aligned with the receiving shaft.
+  for(const [host,spec] of Object.entries(service.profiles))
+    if(spec.shaft) D[host].shaft=spec.shaft;
   // Mirrors the reference solver's copper and fixture tables so meter readings agree with it.
   const ohmsPerMetre={16:.01317,18:.02095,22:.05296}, leadAmps={16:10,18:7,22:3};
   const leadOhms=(s,id)=>ohmsPerMetre[D[id].gauge]*D[id].length+(s.parts[id].ohms||0);
@@ -96,11 +92,6 @@ function createChapter(base) {
     }
     return f;
   }
-  const hardware={};
-  for(const [id,d] of Object.entries(D)) {
-    if(!d.slots) continue;
-    hardware[id]={cover:Array(d.screws).fill('PH2'),mount:id==='engine'?[]:['PH2','PH2']};
-  }
   function fresh() {
     const s=base.fresh();
     s.tools=['ph2'];
@@ -109,6 +100,7 @@ function createChapter(base) {
       const motor=motorAt(s,id);
       if(!motor) continue;
       s.mounts[id]=hardware[id].mount.map(()=>true);
+      s.parts[motor].bolts=s.mounts[id].length;
       s.drive[id]=motor;
     }
     s.coupling.purifier='collar';
@@ -154,13 +146,8 @@ function createChapter(base) {
   }
   function donorOffline(s,host) {
     const motor=motorAt(s,host);
-    const c=s.covers[host];
-    if(!motor || c.open || c.screws.includes(false) || s.parts[host].loc!==D[host].room ||
-       D[motor].bad || s.mounts[host].includes(false) || powerState(s,host)!=='live') return true;
-    const shaft=D[host].shaft || 5;
-    if(D[motor].shaft!==shaft && !s.coupling[host]) return true;
-    return !['plus','minus'].every(port=>Object.values(s.edges).some(e=>
-      e.host===host && e.from===port && e.to===motor && e.terminal===port));
+    return !motor || D[motor].bad || s.parts[host].loc!==D[host].room ||
+      powerState(s,host)!=='live' || !service.assembled(s,host);
   }
   function changeEnd(s,{id,host,end,port,dest}) {
     const wire=s.parts[id], motor=motorAt(s,host);
@@ -173,9 +160,9 @@ function createChapter(base) {
     } else {
       requireThat(['plus','minus'].includes(port),'That isn’t a terminal.');
       requireThat(end!=='to' || motor,'I need to fit a motor first.');
-      requireThat(!Object.entries(s.edges).some(([other,v])=>other!==id && v.host===host && v[key]===port),
-        'That socket is occupied. I’ll have to pull its plug first.');
       requireThat(e[key]!==port,'Already connected here.');
+      requireThat(service.sockets(s,host,end).includes(port),
+        'That socket is occupied. I’ll have to pull its plug first.');
     }
     const openingPositive=complete(s,host) && e.from==='plus' && e.to;
     e[key]=port;
@@ -296,7 +283,7 @@ function createChapter(base) {
       requireThat(s.tools.includes('voltmeter'),'I don’t own a meter yet.');
       const probes=a.probes||[];
       requireThat(probes.length===2 && probes[0]!==probes[1] && probes.every(p=>points[p]) &&
-        (motorAt(s,host) || probes.every(p=>p.startsWith('from'))) && c.open && host!=='engine','I need two exposed contacts.');
+        (motorAt(s,host) || probes.every(p=>p.startsWith('from'))) && c.open && service.profiles[host].ports,'I need two exposed contacts.');
       const value=reading(s,host,probes,false);
       s.time++;
       logMeter(s,host,probes,value,false);
@@ -346,11 +333,7 @@ function createChapter(base) {
     }
     if(type==='turn') {
       const group=a.group;
-      const turnable=group==='cover'?!c.open:group==='mount' && c.open && motorAt(s,host);
-      requireThat(turnable && Number.isInteger(index) && hardware[host][group][index],'I can’t reach that screw.');
-      const drive=hardware[host][group][index];
-      requireThat(a.driver && s.tools.includes(a.driver) && drivers[a.driver]?.fits.includes(drive),
-        'I need the right screwdriver in my hand. This one takes '+drive+'.');
+      const fasteners=service.screw(s,a);
       if(group==='cover') {
         // Tripping the cover interlock stops propulsion. The screw still turns.
         if(running) s.running=false;
@@ -360,33 +343,27 @@ function createChapter(base) {
         return result;
       }
       if(host==='pump') s.lastFailure=null;
-      const tight=!s.mounts[host][index];
-      s.mounts[host][index]=tight;
-      const result=act('bolt',motorAt(s,host),{tight});
+      const tight=!fasteners[index];
+      fasteners[index]=tight;
+      // The legacy propulsion solver consumes a count. Derive it from the actual screws.
+      s.parts[motorAt(s,host)].bolts=fasteners.filter(Boolean).length;
+      s.time++;
+      const result=tight?'Mounting bolt secured.':'Mounting bolt released.';
       if(live && complete(s,host)) return trip(s,host,'Driver grazed the live terminal at the mount.');
       return result;
     }
     if(type==='open' || type==='close') {
       requireThat(type==='close' || !c.open,'Already open.');
-      if(type==='close' && host==='engine') {
-        requireThat(!s.covers.pump.open && s.covers.pump.screws.every(Boolean),
-          'I need to seat and secure the circulation cover first.');
-      }
+      if(type==='close') service.checkClosure(s,host);
       const result=act(type,host);
       c.seated=type==='close';
       return result;
     }
-    requireThat(c.open && host!=='engine','The drive is behind a cover.');
+    requireThat(c.open && service.profiles[host].ports,'The drive is behind a cover.');
     if(host==='pump') s.lastFailure=null;
     if(type==='end') return changeEnd(s,a);
     if(type==='lift') {
-      requireThat(p?.loc===host && ['motor','coupler'].includes(D[id].kind),'That part isn’t here.');
-      if(D[id].kind==='motor') {
-        requireThat(!Object.values(s.edges).some(e=>e.to===id),'Something’s tugging back. Oh. The plugs are still on the motor.');
-        requireThat(!p.bolts,'Still bolted down. I need to loosen both mounting screws.');
-        requireThat(!s.coupling[host],'The shaft adapter’s still holding it. I’ll slide that off first.');
-        act('remove',id);
-      } else act('uncouple',id,{host});
+      service.detach(s,host,id);
       const result=storeLoose(p,host,a.dest);
       if(D[id].kind==='coupler' && live && complete(s,host))
         return trip(s,host,'Shaft guard cut power. '+result);
@@ -394,21 +371,10 @@ function createChapter(base) {
     }
     if(type==='install') {
       requireThat(p && [trays(host),'pouch'].includes(p.loc),'I need that part here.');
-      if(D[id].kind==='motor') {
-        p.loc='pouch';
-        return act('mount',id,{host});
-      }
-      requireThat(D[id].kind==='coupler' && !s.coupling[host] && motorAt(s,host),'I need an exposed motor shaft.');
-      const sizes=D[id].bores;
-      const driven=D[host].shaft || 5;
-      const motor=D[motorAt(s,host)].shaft;
-      requireThat((sizes[0]===motor && sizes[1]===driven) || (sizes[1]===motor && sizes[0]===driven),
-        'Those bores don’t match the shafts.');
-      s.coupling[host]=id;
-      p.loc=host;
-      s.time+=2;
-      if(live && complete(s,host)) return trip(s,host,'Shaft guard cut power as the adapter seated.');
-      return 'Shaft adapter seated.';
+      const result=service.install(s,host,id);
+      if(D[id].kind==='coupler' && live && complete(s,host))
+        return trip(s,host,'Shaft guard cut power as the adapter seated.');
+      return result;
     }
     throw Error('I can’t do that here.');
   }
@@ -419,6 +385,6 @@ function createChapter(base) {
     if(next.cargo && !state.docked && donorOffline(state,'fridge')) next.cargo.warm+=next.time-state.time;
     return {state:next,message};
   }
-  return {...base,fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
+  return {...base,service:{restraints,sockets,canTurn},fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
     evaluate,facts,reading,points,prices,leg};
 }

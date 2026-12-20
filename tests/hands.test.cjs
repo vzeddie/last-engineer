@@ -2,14 +2,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const vm=require('node:vm');
 const {resolve}=require('node:path');
 const cwd=resolve(__dirname,'..');
 execFileSync(process.execPath,['pages/build.mjs'],{cwd});
 const html=readFileSync(resolve(cwd,'site/index.html'),'utf8');
-const sandbox={module:{},structuredClone};
-vm.runInNewContext(html.split('<script>')[1].split('</script>')[0],sandbox);
-const M=vm.runInNewContext(readFileSync(resolve(cwd,'chapter/model.js'),'utf8')+'\ncreateChapter(module.exports)',sandbox);
+const {model:M,createService,shipAssemblies}=require('./chapter-fixture.cjs')(html);
 
 function voyage(){
   let s=M.fresh();
@@ -426,4 +423,105 @@ test('chapter two: a flathead scrapes the crust off without a donor, while an op
   assert.ok(v.s.cargo.warm>40 && v.s.cargo.warm<=90);
   assert.match(v.doIt('voyage'),/thawed.*120/);
   assert.equal(v.s.credits,330);
+});
+
+test('nested covers gate the inner tray and mount, including after reassembly',()=>{
+  const v=voyage();
+  const reject=fn=>{
+    const before=JSON.stringify(v.s);
+    assert.throws(fn);
+    assert.equal(JSON.stringify(v.s),before);
+  };
+  reject(()=>v.turn('pump','cover',0));
+  v.open('engine');
+  reject(()=>v.turn('pump','mount',0));
+  v.open('pump');
+  v.end('pump','ep');
+  v.end('pump','ep',null,'from');
+  v.doIt('close','pump');
+  reject(()=>v.doIt('close','engine'));
+  v.turnAll('pump','cover');
+  v.doIt('close','engine');
+  reject(()=>v.pack('pump','ep'));
+  v.doIt('open','engine');
+  v.pack('pump','ep');
+  assert.equal(v.s.parts.ep.loc,'pouch');
+});
+
+test('donor service follows the installed attachments in either direction',()=>{
+  for(const [room,host,motor,lead] of [
+    ['Quarters','fan','air','an'],['Galley','fridge','cold','cn'],['Galley','purifier','water','wn']
+  ]) {
+    const v=voyage();
+    v.travel(room);
+    assert.equal(M.donorOffline(v.s,host),false);
+    v.open(host);
+    v.end(host,lead);
+    v.turn(host,'mount',1);
+    assert.throws(()=>v.lift(host,motor),/plug/);
+    v.turn(host,'mount',1);
+    v.end(host,lead,'minus');
+    v.doIt('close',host);
+    v.turnAll(host,'cover');
+    assert.ok(M.donorOffline(v.s,host));
+    v.doIt('isolate',host);
+    assert.equal(M.donorOffline(v.s,host),false);
+  }
+});
+
+test('restraints track the visible fasteners, plugs and adapter independently',()=>{
+  const v=voyage();
+  const held=()=>M.service.restraints(v.s,'purifier','water');
+  v.travel('Galley');
+  assert.equal(held(),null);
+  v.open('purifier');
+  assert.equal(held().map(p=>p.kind).join(','),'plug,plug,screw,screw,adapter');
+  v.end('purifier','wn',null,'from');
+  assert.equal(held().length,5); // dangling from the motor
+  v.turn('purifier','mount',0);
+  v.lift('purifier','collar');
+  assert.equal(held().find(p=>p.kind==='screw').index,1);
+  v.end('purifier','wn');
+  v.end('purifier','wp');
+  v.turn('purifier','mount',1);
+  assert.equal(held().length,0);
+  v.lift('purifier','water');
+  assert.equal(held(),null);
+  assert.equal(M.service.sockets(v.s,'purifier','to').length,0);
+  assert.equal(M.service.sockets(v.s,'purifier','from').join(','),'minus');
+});
+
+test('a new drive can mix fasteners without exposing hidden tool requirements',()=>{
+  const profiles=shipAssemblies();
+  profiles.winch={...profiles.fan,mount:['PH2','T15']};
+  const {base,createChapter}=require('./chapter-fixture.cjs')(html);
+  Object.assign(base.def,{
+    winch:{room:'Engineering',slots:['drum'],screws:2},
+    drum:{...base.def.air,parent:'winch'}
+  });
+  const winch=createChapter(base,profiles);
+  let s=winch.fresh();
+  const act=a=>{s=winch.execute(s,{host:'winch',...a}).state;};
+  const turn={type:'turn',group:'mount',index:1,driver:'ph2'};
+  assert.throws(()=>act(turn),/reach/);
+  for(const index of [0,1]) act({...turn,group:'cover',index});
+  act({type:'open'});
+  act({...turn,index:0});
+  const before=JSON.stringify(s);
+  assert.throws(()=>act(turn),/T15/);
+  assert.throws(()=>act({...turn,driver:'torx'}),/T15/);
+  assert.throws(()=>act({type:'lift',id:'drum'}),/bolted/);
+  assert.equal(JSON.stringify(s),before);
+  s.tools.push('torx');
+  act({...turn,driver:'torx'});
+  act({type:'lift',id:'drum',dest:'pouch'});
+  assert.equal(s.parts.drum.loc,'pouch');
+  act({type:'install',id:'drum'});
+  act({...turn,driver:'torx'});
+  act({...turn,index:0});
+  assert.equal(s.parts.drum.bolts,2);
+  assert.ok(Object.isFrozen(winch.hardware.winch.mount));
+  const invalid=shipAssemblies();
+  invalid.fan={...invalid.fan,ports:{...invalid.fan.ports,to:invalid.fan.ports.from}};
+  assert.throws(()=>createService(M,M.drivers,invalid),/DC port/);
 });

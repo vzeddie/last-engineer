@@ -69,20 +69,27 @@ function feedback(message,blocked=false) {
 // Mark reachable destinations without giving away polarity or mechanical fit.
 function markTargets(id,end) {
   const here=s.parts[id]?.loc===u.focus;
+  const held=M.service.restraints(s,u.focus,id);
+  if(held?.length) {
+    for(const part of held) {
+      const target=part.kind==='screw'?'[data-turn="'+part.group+':'+part.index+'"]':
+        part.kind==='plug'?'[data-piece="'+part.id+'"][data-end="to"]':'.collar';
+      $('plate').querySelector(target)?.classList.add('retaining');
+    }
+    return;
+  }
   const options=[];
   if(!end) {
     if(s.parts[id].loc==='pouch' || here) options.push('tray');
     if(s.parts[id].loc!=='pouch') options.push('pouch');
     if(u.focus==='bench' && u.fixture!==id) options.push('fixture');
-    if(!here && D[id].kind==='motor') options.push('mount');
+    if(!here && D[id].kind==='motor' && !M.motorAt(s,u.focus)) options.push('mount');
     if(!here && D[id].kind==='coupler') options.push('shaft');
   }
   if(D[id].kind==='wire') {
     if(end && (!s.edges[id].from || !s.edges[id].to)) options.push('tray','pouch');
-    for(const side of end?[end]:['from','to']) for(const port of signs) {
-      const key=side==='from'?'from':'terminal';
-      if(!Object.values(s.edges).some(e=>e.host===u.focus && e[key]===port)) options.push(side+':'+port);
-    }
+    for(const side of end?[end]:['from','to'])
+      for(const pin of M.service.sockets(s,u.focus,side)) options.push(side+':'+pin);
   }
   for(const el of document.querySelectorAll('[data-drop]')) {
     if(options.includes(el.dataset.drop) && !el.parentElement.closest('[data-drop]')) el.classList.add('possible');
@@ -141,6 +148,14 @@ function pick(id,end) {
   M.observe(s,id);
   render();
   if(!u.held) return;
+  const held=M.service.restraints(s,u.focus,id);
+  if(held?.length) {
+    const count=kind=>held.filter(part=>part.kind===kind).length;
+    const names=[['plug','plug'],['screw','mounting screw'],['adapter','shaft adapter']];
+    const list=names.filter(([kind])=>count(kind)).map(([kind,label])=>
+      count(kind)+' '+label+(count(kind)>1?'s':''));
+    return feedback('Still attached · '+list.join(' · '));
+  }
   const hint=end?'Tap a socket, or the pouch to pull the remaining plug and pack the lead.':
     s.parts[id].loc===u.focus?'Tap the pouch to pack it or the tray to leave it here.':
     'Tap a destination or drag this part there.';
@@ -165,7 +180,7 @@ function release() {
 function turn(el) {
   const [group,i]=el.dataset.turn.split(':');
   const action={type:'turn',host:u.focus,index:Number(i),driver:s.driver,group};
-  if(!M.drivers[s.driver]?.fits.includes(M.hardware[u.focus][group][i])) {
+  if(!M.service.canTurn(s,action)) {
     release();
     perform(action);
     return;
@@ -218,7 +233,7 @@ function movePointer(e) {
   if(g.el.classList.contains('installed')) {
     if(!g.tethered) {
       const plugs=[...document.querySelectorAll('.plug.seated[data-end="to"]')];
-      if(plugs.length || s.parts[piece].bolts || s.coupling[u.focus]) {
+      if(M.service.restraints(s,u.focus,piece)?.length) {
         g.tethered=[g.el,...plugs];
         g.paths=plugs.flatMap(plug=>{
           const wire=plug.dataset.piece;
