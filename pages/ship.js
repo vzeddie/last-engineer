@@ -51,11 +51,11 @@ function doorPanel() {
   panel.append(row);
 }
 
-function roomItems(room) {
+function roomItems(room,art) {
   const ids=Object.keys(D).filter(k=>s.parts[k].loc===room);
   const slots=ids.length===1?[[240,209]]:ids.length===2?[[152,213],[328,213]]:
     [[172,150],[307,150],[240,238],[122,206],[360,206]];
-  return ids.map((id,i)=>[id,...slots[i]]);
+  return ids.map((id,i)=>[id,...(art?.positions?.[room]?.[id]||slots[i])]);
 }
 
 function drawDoor(ctx,door,opening,art) {
@@ -154,7 +154,7 @@ function scene(art) {
     surface.width=480;
     surface.height=310;
     const renderer=art?.bays?null:pixelRoom(surface,room);
-    const items=roomItems(room);
+    const items=roomItems(room,art);
     const draw=t=>{ if(!art?.draw(surface,room,items,t)) renderer.draw(items,t); };
     draw(4);
     layers.push({room,x,y,surface,renderer,draw});

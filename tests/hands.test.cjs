@@ -525,3 +525,98 @@ test('a new drive can mix fasteners without exposing hidden tool requirements',(
   invalid.fan={...invalid.fan,ports:{...invalid.fan.ports,to:invalid.fan.ports.from}};
   assert.throws(()=>createService(M,M.drivers,invalid),/DC port/);
 });
+
+test('brewer retrofit preserves old voyages and hides parts behind the fascia',()=>{
+  const v=voyage();
+  v.travel('Galley');
+  const old=structuredClone(v.s);
+  old.version=2;
+  delete old.latches;
+  delete old.covers.coffee;
+  for(const id of ['coffee','coil','cutoff','tube','solenoid']) delete old.parts[id];
+  const s=M.resume(old);
+  assert.equal(s.parts.solenoid.loc,'coffee');
+  assert.equal(s.time,v.s.time);
+  assert.equal(M.donorOffline(s,'coffee'),false);
+  M.observe(s,'cutoff');
+  assert.equal(s.facts.length,0);
+  assert.throws(()=>M.execute(s,{type:'latch',host:'coffee',key:'pumpPlug'}),/cover/);
+  assert.throws(()=>M.execute(s,{type:'lift',host:'coffee',id:'tube'}),/cover/);
+  assert.match(v.doIt('brew','coffee'),/espresso/);
+  assert.equal(v.s.time,s.time+3);
+});
+
+test('hose bridges two fittings, clips and plugs release independently, loose parts survive reload',()=>{
+  const v=voyage(), h='coffee';
+  v.travel('Galley');
+  v.open(h);
+  const latch=key=>v.doIt('latch',h,{key});
+  const fit=(id,seat)=>v.doIt('install',h,{id,seat});
+  const pack=id=>v.doIt('lift',h,{id,dest:'pouch'});
+  const close=()=>{v.doIt('close',h);v.turnAll(h,'cover');v.doIt('isolate',h);};
+  assert.throws(()=>v.doIt('brew',h),/cover/);
+  assert.equal(M.service.restraints(v.s,h,'solenoid').length,3);
+  latch('pumpPlug');
+  latch('pumpClip');
+  assert.throws(()=>pack('solenoid'),/hose/);
+  pack('tube');
+  pack('solenoid');
+  assert.throws(()=>fit('tube','line'),/fitting/);
+  assert.throws(()=>fit('solenoid','heater'),/fit/);
+  assert.throws(()=>latch('pumpPlug'),/empty/);
+  latch('heatPlug');
+  latch('heatClip');
+  pack('coil');
+  v.lift(h,'cutoff');
+  const resumed=M.resume(JSON.parse(JSON.stringify(v.s)));
+  assert.equal(resumed.parts.cutoff.loc,'tray:coffee');
+  assert.equal(resumed.parts.tube.loc,'pouch');
+  assert.equal(resumed.latches.coffee.pumpPlug,false);
+  fit('solenoid','pump');
+  fit('coil','heater');
+  fit('tube','line');
+  for(const key of ['pumpPlug','pumpClip','heatPlug','heatClip']) latch(key);
+  close();
+  assert.ok(M.donorOffline(v.s,h));
+  assert.match(v.doIt('brew',h),/cold/);
+  v.open(h);
+  fit('cutoff','fuse');
+  close();
+  assert.equal(M.donorOffline(v.s,h),false);
+  assert.match(v.doIt('brew',h),/espresso/);
+});
+
+test('pulling a live brewer plug commits the disconnect and trips only the galley machine',()=>{
+  const v=voyage();
+  v.travel('Galley');
+  v.turnAll('coffee','cover');
+  v.doIt('open','coffee');
+  v.doIt('latch','coffee',{key:'heatPlug'});
+  assert.equal(M.powerState(v.s,'coffee'),'tripped');
+  assert.equal(M.powerState(v.s,'fridge'),'live');
+  assert.equal(v.s.latches.coffee.heatPlug,false);
+  v.doIt('resetBreaker','coffee');
+  assert.equal(M.powerState(v.s,'coffee'),'isolated');
+});
+
+test('different assembly faults produce different symptoms and keep hidden parts out of the journal',()=>{
+  for(const [fault,signal] of [
+    ['pumpPlug',/No thump/],['heatClip',/rattles/],['heatPlug',/cold/],['tube',/puddle/]
+  ]) {
+    const v=voyage();
+    v.travel('Galley');
+    v.open('coffee');
+    if(fault==='tube') v.lift('coffee','tube');
+    else v.doIt('latch','coffee',{key:fault});
+    v.doIt('close','coffee');
+    v.turnAll('coffee','cover');
+    const time=v.s.time;
+    assert.throws(()=>v.doIt('brew','coffee'),/power/);
+    assert.equal(v.s.time,time);
+    v.doIt('isolate','coffee');
+    assert.ok(M.donorOffline(v.s,'coffee'));
+    assert.match(v.doIt('brew','coffee'),signal);
+    assert.equal(v.s.time,time+2);
+    assert.equal(v.s.facts.length,0);
+  }
+});

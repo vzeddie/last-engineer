@@ -11,6 +11,7 @@ function shipAssemblies() {
     ...overrides
   });
   return {
+    coffee:brewerProfile(),
     engine:{cover:screws(4)},
     pump:drive({source:'engine'}),
     fan:drive(),
@@ -51,6 +52,7 @@ function createService(base,drivers,profiles=shipAssemblies()) {
       if(value && typeof value==='object' && !Object.isFrozen(value)) freeze(value);
     return Object.freeze(obj);
   }
+  const modules=moduleRules(base,profiles);
   freeze(profiles);
   freeze(hardware);
   const sourceOf=host=>profiles[host]?.source||host;
@@ -81,6 +83,7 @@ function createService(base,drivers,profiles=shipAssemblies()) {
   // terminal from wire color, nor a motor from the factory parts list.
   function restraints(s,host,id) {
     if(!exposed(s,host) || s.parts[id]?.loc!==host) return null;
+    if(profiles[host].seats) return modules.restraints(s,host,id);
     if(D[id].kind==='coupler' && s.coupling[host]===id) return [];
     if(D[id].kind!=='motor') return null;
     const list=[];
@@ -95,6 +98,12 @@ function createService(base,drivers,profiles=shipAssemblies()) {
   function detach(s,host,id) {
     const held=restraints(s,host,id);
     check(held,'That part isn’t here.');
+    if(profiles[host].seats) {
+      if(held.length) throw Error({plug:'The power plug is still in.',clip:'The spring clip is still holding it.',
+        bridge:'The hose is still attached.'}[held[0].kind]);
+      s.time++;
+      return;
+    }
     if(held.length) throw Error({
       plug:'Something’s tugging back. The plugs are still on the motor.',
       screw:'Still bolted down. I need to free the mounting screws.',
@@ -114,7 +123,8 @@ function createService(base,drivers,profiles=shipAssemblies()) {
     const [a,b]=D[id].bores;
     return a===shaft && b===driven || b===shaft && a===driven;
   }
-  function install(s,host,id) {
+  function install(s,host,id,seat) {
+    if(profiles[host].seats) return modules.install(s,host,id,seat);
     const p=s.parts[id];
     if(D[id].kind==='motor') {
       check(!motorAt(s,host),'The mount is occupied.');
@@ -150,5 +160,5 @@ function createService(base,drivers,profiles=shipAssemblies()) {
     return secured(s,host) && s.mounts[host].every(Boolean) && complete(s,host,true)
       && fits(s,host,s.coupling[host]);
   }
-  return {profiles,hardware,sourceOf,motorAt,canTurn,checkClosure,screw,restraints,detach,install,sockets,complete,assembled};
+  return {modules,secured,profiles,hardware,sourceOf,motorAt,canTurn,checkClosure,screw,restraints,detach,install,sockets,complete,assembled};
 }

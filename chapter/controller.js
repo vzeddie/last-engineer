@@ -122,10 +122,11 @@ function serviceScene() {
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
-  const body=!c.open?hatch(host):host==='engine'?engineInterior():drive(host);
+  const body=host==='coffee'?brewerView():!c.open?hatch(host):host==='engine'?engineInterior():drive(host);
   $('scene').innerHTML=`<div id="plate" class="plate ${host}" data-bus="${power}" data-running="${s.running}">${body}</div>`;
   if(!u.cue) {
     if(tripped) say(s.trips[M.sourceOf(host)]+' Breaker tripped.');
+    else if(host==='coffee') say(c.open?'Select a part to trace its attachments.':'Brew · 3 min. Two chassis screws hold the front.');
     else if(power==='live') say('Live bus · Exposed contacts can arc.');
     else if(!c.open) say('Select the screwdriver and hold a screw to turn it.');
     else if(host==='engine') say('Inspect a module to see its condition.');
@@ -251,6 +252,19 @@ function run(action) {
     case 'buy': return perform({type,item:value});
     case 'depart': return perform({type});
     case 'clean': return perform({type,host:'bench',id:u.fixture});
+    case 'latch': {
+      if(!perform({type,host,key:value})) return;
+      const button=document.querySelector('[data-action="latch:'+value+'"]');
+      if(!s.latches[host][value]) button.classList.add('released');
+      button.focus({preventScroll:true});
+      return;
+    }
+    case 'brew':
+      if(perform({type,host}) && !M.donorOffline(s,host)) {
+        $('plate').classList.add('brewing');
+        sound('brew');
+      }
+      return;
     case 'pulse': return perform({type,host,probes:s.probes?.length===2?s.probes:undefined});
     case 'resetBreaker': case 'isolate': case 'close': case 'start': case 'rest': case 'voyage':
       return perform({type,host});

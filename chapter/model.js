@@ -4,6 +4,7 @@ function createChapter(base,profiles) {
   // This page has a private copy of the catalog shared with its DC solver.
   // The pump still judges performance at the delivered voltage, never origin.
   const D=base.def;
+  Object.assign(D,brewerCatalog());
   Object.assign(D.water,{torque:.08});
   Object.assign(D.cold,{shaft:4,rpm:4200,a:8.5,torque:.36});
   D.collar.name='4 ↔ 5 mm shaft adapter';
@@ -83,6 +84,10 @@ function createChapter(base,profiles) {
   }
   function facts(s,id) {
     const f=base.facts(s,id);
+    if(D[id].detail) {
+      f[0].value=D[id].detail;
+      f.push({cat:D[id].kind==='hose'?'Fluid':'Electrical',key:'Marking',source:'Stamped',value:D[id].mark});
+    }
     if(s.chapter===2 && id==='pump' && motorAt(s,id) && !D[motorAt(s,id)].bad)
       f[0].value='Motor housing warm. No scorching, no burnt smell. Shaft turns by hand.';
     const p=s.parts[id];
@@ -107,11 +112,15 @@ function createChapter(base,profiles) {
     s.isolated={};
     s.sound=true;
     s.trips={};
-    s.version=2;
-    return s;
+    s.version=3;
+    return service.modules.initialize(s);
   }
   function resume(s) {
-    if(s?.version===2) return s;
+    if(s?.version===3) return s;
+    if(s?.version===2) {
+      s.version=3;
+      return service.modules.initialize(s);
+    }
     if(s?.version!==1) return fresh();
     s.trips={};
     s.version=2;
@@ -125,7 +134,7 @@ function createChapter(base,profiles) {
     }
     s.facts=s.facts.filter(f=>f.id!=='cold' || !f.key.startsWith('Bench test '));
     if(!s.running && !s.docked) s.lastFailure=null;
-    return s;
+    return resume(s);
   }
   function accessible(s,id) {
     const loc=s.parts[id]?.loc;
@@ -145,6 +154,8 @@ function createChapter(base,profiles) {
     }
   }
   function donorOffline(s,host) {
+    if(service.profiles[host]?.seats)
+      return powerState(s,host)!=='live' || !service.secured(s,host) || !service.modules.ready(s,host);
     const motor=motorAt(s,host);
     return !motor || D[motor].bad || s.parts[host].loc!==D[host].room ||
       powerState(s,host)!=='live' || !service.assembled(s,host);
@@ -359,9 +370,21 @@ function createChapter(base,profiles) {
       c.seated=type==='close';
       return result;
     }
-    requireThat(c.open && service.profiles[host].ports,'The drive is behind a cover.');
+    const profile=service.profiles[host];
+    if(type==='brew' && host==='coffee') {
+      requireThat(service.secured(s,host),'Seat the cover and tighten both screws first.');
+      requireThat(live,'The brewer has no power.');
+      return brew(s,service.modules);
+    }
+    requireThat(c.open && (profile.ports || profile.seats),'The assembly is behind a cover.');
+    if(type==='latch' && profile.seats) {
+      const {kind,closed}=service.modules.latch(s,host,a.key);
+      if(kind==='plug' && live) return trip(s,host,'Arc at the live plug.');
+      if(kind==='plug') return closed?'Power plug seated.':'Power plug clear.';
+      return closed?'Spring clip locked.':'Spring clip released.';
+    }
     if(host==='pump') s.lastFailure=null;
-    if(type==='end') return changeEnd(s,a);
+    if(type==='end' && profile.ports) return changeEnd(s,a);
     if(type==='lift') {
       service.detach(s,host,id);
       const result=storeLoose(p,host,a.dest);
@@ -371,7 +394,7 @@ function createChapter(base,profiles) {
     }
     if(type==='install') {
       requireThat(p && [trays(host),'pouch'].includes(p.loc),'I need that part here.');
-      const result=service.install(s,host,id);
+      const result=service.install(s,host,id,a.seat);
       if(D[id].kind==='coupler' && live && complete(s,host))
         return trip(s,host,'Shaft guard cut power as the adapter seated.');
       return result;
@@ -385,6 +408,6 @@ function createChapter(base,profiles) {
     if(next.cargo && !state.docked && donorOffline(state,'fridge')) next.cargo.warm+=next.time-state.time;
     return {state:next,message};
   }
-  return {...base,service:{restraints,sockets,canTurn},fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
+  return {...base,service:{restraints,sockets,canTurn,seatFor:service.modules.seatFor,occupant:service.modules.occupant},fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
     evaluate,facts,reading,points,prices,leg};
 }

@@ -5,7 +5,7 @@ function kitTool(id,hand=false) {
   if(!s.tools.includes(id)) return '<span class="loop"></span>';
   const equipped=s.driver===id;
   if(equipped && !hand) return '<span class="loop"></span>';
-  const inactive=id==='voltmeter' && (!s.covers[u.focus]?.open || u.focus==='engine');
+  const inactive=id==='voltmeter' && (!s.covers[u.focus]?.open || u.focus==='engine' || u.focus==='coffee');
   const label=kitName(id);
   return `<button data-action="driver:${id}" class="implement ${id} ${hand?'inHand':''}"
     title="${label}" aria-label="${hand?'Put away ':''}${label}" aria-pressed="${equipped}"
@@ -31,7 +31,7 @@ function storage() {
 const sketchCache=new Map();
 function sketch(id) {
   const d=D[id];
-  if(d.kind==='motor'||d.kind==='wire'||d.kind==='coupler')
+  if(d.detail||d.kind==='motor'||d.kind==='wire'||d.kind==='coupler')
     return '<div class="sketch">'+partArt(id)+'</div>';
   const obj=deckArt.objects[id];
   if(!obj || !deckArt.devices) return '';
@@ -40,7 +40,7 @@ function sketch(id) {
     const surface=document.createElement('canvas');
     surface.width=210;
     surface.height=Math.round(210*h/w);
-    surface.getContext('2d').drawImage(deckArt.devices,x,y,w,h,0,0,surface.width,surface.height);
+    surface.getContext('2d').drawImage(id==='coffee'?deckArt.brewer:deckArt.devices,x,y,w,h,0,0,surface.width,surface.height);
     sketchCache.set(id,surface.toDataURL());
   }
   return `<img class="sketch icon" src="${sketchCache.get(id)}" alt="">`;
