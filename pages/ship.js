@@ -3,7 +3,12 @@ const deck = {Engineering:[500,184], Workshop:[230,319], Galley:[770,319], Quart
 const world = (room,x,y) => [deck[room][0]+x-240, deck[room][1]+y-182];
 const midpoint = (a,b) => a.map((n,i)=>(n+b[i])/2);
 const shortcut = M.doors.find(d=>d.shortcut);
-const doorway = d => midpoint(deck[d.from],deck[d.to]);
+// A door set into a furnished wall has one shared threshold for both directions.
+const wallDoor = (d,art) => art?.wallDoors?.[d.to]?.[d.from];
+function doorway(d,art) {
+  const wall=wallDoor(d,art);
+  return wall?world(d.to,...wall.at):midpoint(deck[d.from],deck[d.to]);
+}
 const nearDoor = () => [shortcut.from,shortcut.to].includes(s.room);
 
 function navigate(room) {
@@ -58,15 +63,20 @@ function roomItems(room,art) {
   return ids.map((id,i)=>[id,...(art?.fixtures[room][id]||slots[i])]);
 }
 
-function drawDoor(ctx,door,opening,art) {
-  const [x,y]=doorway(door);
+function drawDoor(ctx,door,opening,art,view) {
+  const [x,y]=doorway(door,art);
   const offline=door.shortcut && !M.powered(s);
   const light=offline?'#ff754e':door.shortcut?'#ffd477':'#8fffea';
   ctx.save();
-  ctx.translate(x,y);
+  const wall=wallDoor(door,art);
+  if(wall && art.crew) {
+    ctx.translate(...world(door.to,0,0));
+    ctx.clip(new Path2D(wall.clip));
+    ctx.translate(...wall.at);
+  } else ctx.translate(x,y);
   ctx.scale(deck[door.from][0]<deck[door.to][0]?1:-1,1);
   if(art?.crew) {
-    art.door(ctx,opening,light,door.shortcut);
+    art.door(ctx,opening,light,wall,view);
     ctx.restore();
     return;
   }
@@ -119,8 +129,7 @@ function place(stage,button,x,y,w,h) {
 }
 
 // Enter through the aisle behind the appliances before approaching the bunk or bench.
-function crossing(room, other, endpoint, progress) {
-  const gate=midpoint(deck[room],deck[other]);
+function crossing(room, gate, endpoint, progress) {
   const rear=gate[1]<deck[room][1];
   const aisle=world(room,240,rear?150:240);
   const points=rear ? [endpoint,world(room,240,240),aisle,gate] : [endpoint,gate];
@@ -173,6 +182,19 @@ function scene(art) {
       place(stage,hit,...world(room,a,b),w,h);
     }
   }
+  for(const d of M.doors) {
+    const wall=wallDoor(d,art);
+    if(!wall || d.to!==s.room) continue;
+    const exit=document.createElement('button');
+    exit.className='machine exit';
+    exit.dataset.exit=d.from;
+    exit.setAttribute('aria-label','Walk to '+d.from);
+    const label=document.createElement('span');
+    label.textContent=d.from;
+    exit.append(label);
+    exit.onclick=()=>navigate(d.from);
+    place(stage,exit,...doorway(d,art),54,110);
+  }
   if(nearDoor()) {
     const control=document.createElement('button');
     control.className='doorControl';
@@ -185,7 +207,7 @@ function scene(art) {
       u.selected=null;
       render();
     };
-    const [x,y]=doorway(shortcut);
+    const [x,y]=doorway(shortcut,art);
     const panel=art?.panels[s.room];
     if(panel) place(stage,control,...world(s.room,panel[0],panel[1]),...panel.slice(2));
     else place(stage,control,x,y+12,86,77);
@@ -243,7 +265,8 @@ function scene(art) {
         opening=Math.max(0,Math.min(1,(.42-Math.abs(.5-p))*5));
         const origin=leg?world(a,240,240):from;
         const end=world(b,240,240);
-        [actor.x,actor.y]=p<.5 ? crossing(a,b,origin,p*2) : crossing(b,a,end,(1-p)*2);
+        const gate=doorway(door,art);
+        [actor.x,actor.y]=p<.5 ? crossing(a,gate,origin,p*2) : crossing(b,gate,end,(1-p)*2);
         if(progress>=path.length-1) traveling=false;
       }
       if(walk) {
@@ -258,24 +281,26 @@ function scene(art) {
       $('nav').inert=traveling;
       if(art) ctx.clearRect(0,0,1000,588);
       else ctx.drawImage(background,0,0);
-      // In a furnished room, the near wall hides the incoming airlock.
-      // Keep the full route visible during a crossing.
+      // Only freestanding doors disappear behind the occupied room's wall.
       const inside=art?.bays && !traveling;
+      const behind=d=>inside && d.to===actor.room && !wallDoor(d,art);
       const paintDoor=d=>{
-        ctx.globalAlpha=inside && d.from!==actor.room ? .4 : 1;
-        drawDoor(ctx,d,d.shortcut&&s.doorOpen?1:d===door?opening:0,art);
+        ctx.globalAlpha=inside && d.from!==actor.room && d.to!==actor.room ? .4 : 1;
+        const gap=d.shortcut&&s.doorOpen?1:d===door?opening:0;
+        const view=gap && wallDoor(d,art) && layers.find(r=>r.room===d.from).surface;
+        drawDoor(ctx,d,gap,art,view);
         ctx.globalAlpha=1;
       };
       for(const r of layers) {
         if(inside && r.room===actor.room) {
-          for(const d of M.doors) if(d.to===actor.room) paintDoor(d);
+          for(const d of M.doors) if(behind(d)) paintDoor(d);
         }
         if(r.room===actor.room) r.draw(reducedMotion.matches?4:tick);
         ctx.globalAlpha=r.room===actor.room?1:.37;
         ctx.drawImage(r.surface,r.x-240,r.y-182);
       }
       ctx.globalAlpha=1;
-      for(const d of M.doors) if(!inside || d.to!==actor.room) paintDoor(d);
+      for(const d of M.doors) if(!behind(d)) paintDoor(d);
       const step=reducedMotion.matches?4:tick;
       if(art?.crew) art.paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
       else paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);

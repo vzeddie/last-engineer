@@ -29,6 +29,8 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 
 ### Try the shortcut
 
+In the illustrated Quarters, tap the left door to walk to Workshop or the right door to walk to Galley. Use **Highlight** to see their names.
+
 In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. Take the lead directly or leave it on the door tray accessible from either side. You can use it elsewhere or reconnect it. Classic puts the lead directly in the pouch.
 
 ### Publishing

@@ -56,7 +56,7 @@ const deckArt={
     ctx.drawImage(this.suit(),[53,434,835][frame],0,368,528,-22,-62-offset,44,63);
     ctx.restore();
   },
-  door(ctx,opening,light,shortcut) {
+  threshold(ctx) {
     // Riveted treads share the deck lights and recede with the next room.
     ctx.save();
     ctx.transform(1,-.5,1,.5,0,0);
@@ -73,14 +73,26 @@ const deckArt={
       for(let y=-32;y<36;y+=12) ctx.fillRect(x,y,2,2);
     }
     ctx.restore();
+  },
+  door(ctx,opening,light,wall,view) {
+    if(!wall) this.threshold(ctx);
     // Project a front elevation onto the isometric threshold. Only the
     // leaves travel, sliding into recesses behind the jamb.
     ctx.save();
-    ctx.transform(1,-.5,0,1,-38,-69);
+    if(wall) ctx.transform(1,-.38,0,1.78,-38,-110);
+    else ctx.transform(1,-.5,0,1,-38,-69);
     ctx.fillStyle='#0d1119';ctx.fillRect(7,10,62,60);
     const slide=opening*29;
     ctx.save();
     ctx.beginPath();ctx.rect(9,10,58,60);ctx.clip();
+    if(view) {
+      // Look through the moving gap into the actual adjacent room, including
+      // any equipment the player has already taken to the bench.
+      ctx.save();
+      ctx.globalAlpha*=.6;
+      ctx.drawImage(view,wall.sightline,38,106,196,9,10,58,60);
+      ctx.restore();
+    }
     ctx.drawImage(this.crew,103,647,245,543,9-slide,10,29,60);
     ctx.drawImage(this.crew,348,647,245,543,38+slide,10,29,60);
     ctx.restore();
@@ -89,10 +101,17 @@ const deckArt={
     ctx.drawImage(this.crew,583,655,92,550,66,11,10,60);
     ctx.shadowColor=light;ctx.shadowBlur=6;ctx.fillStyle=light;
     ctx.fillRect(28,4,20,3);
-    if(shortcut) ctx.drawImage(this.crew,725,553,501,651,-11,31,21,28);
     ctx.restore();
   },
   rooms:{Engineering:0,Workshop:1,Galley:2,Quarters:3},
+  // Bottom centers, sightlines into the adjoining rooms and jamb cutouts.
+  // The bedside fan and headboard sit in front of the door frames.
+  wallDoors:{Quarters:{
+    Workshop:{at:[130,170],sightline:250,
+      clip:'M90 49 L170 20 V166 L106 193 V159 L94 155 V150 Q113 132 90 117 Z'},
+    Galley:{at:[369,166],sightline:140,
+      clip:'M329 20 L409 52 V159 L394 162 V181 L329 158 Z'}
+  }},
   // Centers at the bottom of each hit area in 480 × 310 cabin coordinates.
   // The last three Workshop slots are reserved for relocated donors.
   fixtures:{
@@ -100,10 +119,10 @@ const deckArt={
     Workshop:{bench:[312,165,115,97],tester:[414,161,63,61],
       fridge:[79,208,61,107],purifier:[146,166,60,75],fan:[205,129,60,60]},
     Galley:{purifier:[135,143,63,81],fridge:[267,171,64,112],coffee:[394,158,58,56]},
-    Quarters:{fan:[85,165,56,53],bed:[341,215,180,111]}
+    Quarters:{fan:[85,165,56,53],bed:[361,270,153,89]}
   },
-  panels:{Quarters:[194,134,57,55],Workshop:[337,255,59,58]},
-  framing:{Workshop:{width:410,offset:7},Galley:{width:370,offset:25}},
+  panels:{Quarters:[194,134,57,55],Workshop:[349,251,55,56]},
+  framing:{Quarters:{width:408,offset:9},Workshop:{width:410,offset:7},Galley:{width:370,offset:25}},
   // Trace the visible casing on demand. Keep the larger rectangular hit
   // areas above independent of the artwork so a fingertip can miss the edge.
   outlines:{
@@ -117,13 +136,15 @@ const deckArt={
     },
     Quarters:{
       fan:'M80 152 A18 18 0 1 1 91 152 L99 158 Q101 168 73 163 L73 157 Z',
-      bed:'M254 170 V114 L296 99 L319 112 L432 154 V199 L382 218 Z',
+      bed:'M278 264 V222 L390 178 V160 L449 177 V228 L328 281 Z',
+      Workshop:'M92 59 L168 30 V156 L106 180 V158 L94 153 Q112 133 92 118 Z',
+      Galley:'M331 26 L407 55 V158 L394 162 V176 L331 152 Z',
       door:'M181 89 H207 V122 H181 Z'
     },
     Workshop:{
       bench:'M248 108 L291 82 L318 64 Q345 65 357 93 L329 106 L315 86 L303 94 L310 110 L372 124 V170 L295 147 L290 161 L264 158 L267 138 L248 129 Z',
       tester:'M389 111 L411 105 L441 116 V151 L422 158 L389 147 Z',
-      door:'M324 216 L349 204 V235 L324 248 Z',
+      door:'M336 207 H362 V240 H336 Z',
       fridge:'M48 120 Q49 107 78 101 L107 107 V194 L61 210 L48 205 Z',
       purifier:'M119 119 L133 97 L159 91 L171 100 V152 L140 168 L119 154 Z',
       fan:'M200 111 A19 19 0 1 1 211 111 L219 117 Q221 129 193 125 L193 117 Z'
@@ -132,7 +153,7 @@ const deckArt={
   addOutlines(stage,room) {
     const [x,y]=world(room,0,0);
     const paths=[...stage.querySelectorAll('.machine,.doorControl')].map(button=>{
-      const d=this.outlines[room][button.dataset.obj||'door'];
+      const d=this.outlines[room][button.dataset.obj||button.dataset.exit||'door'];
       return d?'<path d="'+d+'"/>':'';
     });
     stage.insertAdjacentHTML('afterbegin',
@@ -176,10 +197,11 @@ const deckArt={
       if(offline) this.lamp(ctx,x+w*.26,y-h*.72,'#ff622d');
       if(id==='engine') this.lamp(ctx,290,66,s.running?'#84dfae':'#ffb94a',s.running?1:.5+.4*Math.sin(tick*.32));
     }
-    if(room==='Quarters') {
-      // The shortcut has a second control station inside the cabin.
-      ctx.drawImage(this.crew,725,553,501,651,182,90,24,31);
-      this.lamp(ctx,194,99,M.powered(s)?'#ffd477':'#ff622d');
+    if(this.panels[room] && room===s.room) {
+      const [x,y,,height]=this.panels[room];
+      const top=y-height/2-15;
+      ctx.drawImage(this.crew,725,553,501,651,x-12,top,24,31);
+      this.lamp(ctx,x,top+9,M.powered(s)?'#ffd477':'#ff622d');
     }
     return true;
   },
