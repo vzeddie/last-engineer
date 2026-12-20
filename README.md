@@ -10,6 +10,11 @@ A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery
 
 ### Learning the controls
 
+The deck fills the window and frames your current room. Pinch or use the mouse wheel to zoom, then drag to pan. **Whole ship** fits all four rooms on screen. **Zoom in** returns to your room. Returning from a machine keeps your framing until you change rooms or reload.
+
+- Open **Notebook** to review discoveries and write notes. The journal rises and opens over the ship. Reduced motion opens it immediately.
+- Appliance names and the brewer’s clip and plug labels start hidden. **Menu → Interactive items** lists the controls available here. **Show interaction labels** restores the labels until you switch them off in this browser.
+
 The tutorial starts in **Follow play** and updates as you select equipment, open covers, use the workbench and connect leads. **Next** browses the lessons independently. Choose **Follow play** from the topic list to resume live help. Hide it with **×** and reopen it with **Tutorial**. Your browser remembers whether it is hidden. Reading costs no simulated time.
 
 - The power switch works with the covers open. On Meridian, isolating the drive prevents arcs. A live positive lead glows amber. Removing it first or reconnecting it last with the return connected trips the breaker. Turning a mounting screw on a connected live motor also trips it. A reset costs six flight minutes and leaves the bus isolated. These are game rules for this fictional ship.
@@ -19,7 +24,7 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 - Lift a freed part straight into the pouch or leave it beside the machine on the tray. Drag it or select it and then tap the destination. Use the bench fixture to measure, identify and test parts. Pin a sheet for comparison. Read the stamped bore sizes on shaft adapters. **Test pulse** exercises the open pump under load before reassembly and records the result in the notebook.
 - In the **Galley**, try the coffee machine's orange switch. A cup costs three flight minutes. Hold the two large chassis screws with the Phillips selected and lift the front. Tap the plugs and spring clips to toggle them. The hose connects both assemblies. If a part won’t move, select it to see what still holds it. Try a brew after reassembly and listen to what the engineer notices.
 - After delivery, buy a **Voltmeter** or **Flathead** and take the Halden contract. With the meter selected, tap two sockets or plugs to read between them. Leave the probes on and press **Test pulse** for a reading under load.
-- Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**. Pinch the deck or use **Zoom in**. Drag to pan. **Whole ship** resets the view. Returning from a machine keeps your framing until you change rooms or reload.
+- Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**.
 
 ### Try the shortcut
 

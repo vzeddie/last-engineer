@@ -313,7 +313,7 @@ function journal() {
       esc(D[loc]?.name||loc.replace('tray:','Tray · '))+'</p>'+sheet(id)+'</details>';
   }).join('')||'I haven’t seen enough to write anything down yet.';
 }
-$('notebook').onclick=()=>{journal();$('log').showModal();};
+$('notebook').onclick=()=>{journal();$('log').showModal();$('log').scrollTop=0;};
 $('entries').onclick=e=>{
   if(e.target.closest('button')) $('log').close();
 };

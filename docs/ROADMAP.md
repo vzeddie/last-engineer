@@ -8,8 +8,9 @@
 - Prototyped starter and specialist fasteners in a separate trial. The headless Godot comparison covers fastener labels and tool access. A browser/Godot production comparison remains open.
 - Added model and Chromium regression tests, including a touch playthrough, mid-repair reload and a save migration for the hands-on voyage.
 - Added Chapter Two on the same ship: a second fault (corroded return lead) that mimics a weak motor, a usable voltmeter with idle and loaded readings, a flathead that grants a donor-free repair, a refrigerated crate with a payout that depends on fridge uptime.
-- Shared the hands-on service rules across the engine and four drive bays. Tapping an installed motor reveals its remaining physical attachments. The deck supports pinch, pan and a whole-ship reset. The mixed-tool winch is a model test only.
+- Shared the hands-on service rules across the engine and four drive bays. Tapping an installed motor reveals its remaining physical attachments. The deck supports pinch, wheel zoom, pan and a whole-ship overview. The mixed-tool winch is a model test only.
 - Added the Galley coffee machine with keyed seats, two captive plugs, two spring clips, a removable hose, an inline fuse, a solenoid pump and a heater. A working brew depends on the assembled parts.
+- The ship fills the window with the notebook tucked away until opened. Players can check current interactions or enable labels in the menu.
 
 ## Next milestones
 

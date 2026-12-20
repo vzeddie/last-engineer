@@ -4,7 +4,7 @@
       <h1>The Last Engineer</h1></div>
     <div class="row">
       <span id="clock"></span>
-      <button id="notebook">Notebook</button>
+      <button id="notebook" aria-haspopup="dialog" aria-controls="log" title="Notebook">Notebook</button>
       <button id="prefs">Settings</button>
       <button id="reset">Restart</button>
     </div>
@@ -20,7 +20,7 @@
     </div>
     <aside id="context" class="panel hidden"></aside>
   </div>
-  <dialog id="log">
+  <dialog id="log" aria-label="Engineering notebook">
     <form method="dialog"><button>Close</button></form>
     <section><h2>Engineering notebook</h2>
     <div class="row"><select id="noteList" aria-label="My notes"></select><button id="addNote">New note</button></div>
