@@ -699,3 +699,47 @@ test('screw friction stops on release and the finishing sound follows the turn',
   assert.ok(free.duration<.2 && seated.duration<.2 && free.duration!==seated.duration);
   assert.ok((await sounds()).every(({peak})=>peak>.005 && peak<.17));
 });
+
+test('Quarters has a working Workshop exit on the left and Galley exit on the right',async t=>{
+  const {p,click,act,state}=await open(t,true);
+  await click('[data-room=Quarters]');
+  const left=p.locator('[data-exit=Workshop]'),right=p.locator('[data-exit=Galley]');
+  assert.equal(await p.locator('[data-exit]').count(),2);
+  const bed=await p.locator('[data-obj=bed]').boundingBox();
+  const kitchen=await right.boundingBox();
+  assert.ok((await left.boundingBox()).x<kitchen.x && kitchen.y+kitchen.height<=bed.y);
+  await click('#highlight');
+  await click('.doorControl');
+  await p.getByText('Latch open',{exact:true}).tap();
+  await p.getByText('Salvage into pouch',{exact:true}).tap();
+  await act('dismiss');
+  const latched=await state();
+  assert.ok(latched.doorOpen);
+  await left.tap();
+  assert.equal((await state()).room,'Workshop');
+  assert.equal((await state()).time-latched.time,2);
+  await click('[data-room=Quarters]');
+  await right.tap();
+  assert.equal((await state()).room,'Galley');
+  await click('[data-room=Quarters]');
+  await click('[data-obj=fan]');
+  await act('move');
+  await click('[data-room=Quarters]');
+  assert.equal(await p.locator('[data-obj=fan]').count(),0);
+  assert.equal(await p.locator('[data-exit]').count(),2);
+  await click('[data-obj=bed]');
+  assert.match(await p.innerText('#context'),/Rest/);
+});
+
+test('keyboard travel from Quarters takes the long route when the shortcut is stuck closed',async t=>{
+  const {p,click,act,state}=await open(t);
+  await click('[data-room=Quarters]');
+  await click('.doorControl');
+  await p.getByText('Salvage into pouch',{exact:true}).click();
+  await act('dismiss');
+  const before=await state();
+  await p.getByRole('button',{name:'Walk to Workshop'}).press('Enter');
+  assert.match(await p.innerText('#cue'),/Quarters → Galley → Engineering → Workshop/);
+  await p.waitForSelector('.pixelRoom[data-occupied="Workshop"]:not(.traveling)');
+  assert.equal((await state()).time-before.time,6);
+});
