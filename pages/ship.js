@@ -70,6 +70,10 @@ function drawDoor(ctx,door,opening,art,view) {
   ctx.save();
   const wall=wallDoor(door,art);
   if(wall && art.crew) {
+    const approach=wall.approach?.[door.from];
+    if(approach && actor.room===door.from) {
+      art.threshold(ctx,world(door.from,...approach),[x,y]);
+    }
     ctx.translate(...world(door.to,0,0));
     ctx.clip(new Path2D(wall.clip));
     ctx.translate(...wall.at);
@@ -129,10 +133,12 @@ function place(stage,button,x,y,w,h) {
 }
 
 // Enter through the aisle behind the appliances before approaching the bunk or bench.
-function crossing(room, gate, endpoint, progress) {
+function crossing(room, gate, endpoint, progress, approach) {
   const rear=gate[1]<deck[room][1];
-  const aisle=world(room,240,rear?150:240);
-  const points=rear ? [endpoint,world(room,240,240),aisle,gate] : [endpoint,gate];
+  const points=[endpoint];
+  if(approach) points.push(world(room,...approach));
+  else if(rear) points.push(world(room,240,240),world(room,240,150));
+  points.push(gate);
   const distances=points.slice(1).map(([x,y],i)=>Math.hypot(x-points[i][0],y-points[i][1]));
   let remaining=progress*distances.reduce((a,b)=>a+b,0);
   for(let i=0;i<distances.length;i++) {
@@ -266,7 +272,9 @@ function scene(art) {
         const origin=leg?world(a,240,240):from;
         const end=world(b,240,240);
         const gate=doorway(door,art);
-        [actor.x,actor.y]=p<.5 ? crossing(a,gate,origin,p*2) : crossing(b,gate,end,(1-p)*2);
+        const approach=wallDoor(door,art)?.approach;
+        [actor.x,actor.y]=p<.5 ? crossing(a,gate,origin,p*2,approach?.[a])
+          : crossing(b,gate,end,(1-p)*2,approach?.[b]);
         if(progress>=path.length-1) traveling=false;
       }
       if(walk) {

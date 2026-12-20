@@ -644,7 +644,7 @@ test('highlight is temporary and follows the actual equipment after a move',asyn
   await click('[data-room=Galley]');
   assert.equal(await highlight.getAttribute('aria-pressed'),'false');
   await click('#highlight');
-  assert.equal(await outlines.locator('path').count(),3);
+  assert.equal(await outlines.locator('path').count(),4); // three appliances and Engineering door
   await click('[data-obj=purifier]');
   assert.ok(await highlight.isHidden());
   await act('move');
@@ -660,7 +660,7 @@ test('highlight is temporary and follows the actual equipment after a move',asyn
   await click('[data-room=Galley]');
   assert.equal(await p.locator('[data-obj=purifier]').count(),0);
   await p.keyboard.press('h');
-  assert.equal(await outlines.locator('path').count(),2);
+  assert.equal(await outlines.locator('path').count(),3); // door remains after moving the purifier
   assert.equal(await highlight.getAttribute('aria-pressed'),'true');
   await click('#highlight');
   assert.equal(await highlight.getAttribute('aria-pressed'),'false');
@@ -742,4 +742,24 @@ test('keyboard travel from Quarters takes the long route when the shortcut is st
   assert.match(await p.innerText('#cue'),/Quarters → Galley → Engineering → Workshop/);
   await p.waitForSelector('.pixelRoom[data-occupied="Workshop"]:not(.traveling)');
   assert.equal((await state()).time-before.time,6);
+});
+
+test('the Galley wall door fits beside the purifier and returns to Engineering by touch',async t=>{
+  const {p,state}=await open(t,true);
+  const start=await state();
+  // From Engineering the same door is part of the dimmed Galley canvas.
+  const deck=await p.locator('.pixelRoom canvas').boundingBox();
+  await p.touchscreen.tap(deck.x+deck.width*719/1000,deck.y+deck.height*247/588);
+  assert.equal((await state()).room,'Galley');
+  const exit=p.getByRole('button',{name:'Walk to Engineering'});
+  assert.equal(await exit.count(),1);
+  const door=await exit.boundingBox();
+  const filter=await p.locator('[data-obj=purifier]').boundingBox();
+  const fridge=await p.locator('[data-obj=fridge]').boundingBox();
+  assert.ok(filter.x+filter.width<=door.x && door.x+door.width<=fridge.x);
+  assert.ok(door.width>=44 && door.height>=44);
+  await exit.tap();
+  const back=await state();
+  assert.equal(back.room,'Engineering');
+  assert.equal(back.time-start.time,4);
 });
