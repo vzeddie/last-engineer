@@ -58,7 +58,7 @@ function roomItems(room) {
   return ids.map((id,i)=>[id,...slots[i]]);
 }
 
-function drawDoor(ctx,door,opening) {
+function drawDoor(ctx,door,opening,art) {
   const [x,y]=doorway(door);
   const offline=door.shortcut && !M.powered(s);
   const light=offline?'#ff754e':door.shortcut?'#ffd477':'#8fffea';
@@ -71,6 +71,11 @@ function drawDoor(ctx,door,opening) {
       ctx.fillStyle=Math.abs(i)>23?'#8292a1':j%9===0?'#273a50':'#485d72';
       ctx.fillRect(i+j,Math.round((j-i)/2),1,1);
     }
+  }
+  if(art?.crew) {
+    art.door(ctx,opening,light,door.shortcut);
+    ctx.restore();
+    return;
   }
   // Two sliding leaves in a sloped frame with recessed lights.
   for(let i=-34;i<=34;i++) {
@@ -130,7 +135,7 @@ function crossing(room, other, endpoint, progress) {
   return gate;
 }
 
-function scene() {
+function scene(art) {
   cancelAnimationFrame(animationFrame);
   $('nav').inert=false;
   if(u.focus) return serviceScene();
@@ -148,13 +153,14 @@ function scene() {
     const surface=document.createElement('canvas');
     surface.width=480;
     surface.height=310;
-    const renderer=pixelRoom(surface,room);
+    const renderer=art?.bays?null:pixelRoom(surface,room);
     const items=roomItems(room);
-    renderer.draw(items,4);
-    layers.push({room,x,y,surface,renderer,items});
+    const draw=t=>{ if(!art?.draw(surface,room,items,t)) renderer.draw(items,t); };
+    draw(4);
+    layers.push({room,x,y,surface,renderer,draw});
     if(room!==s.room) continue;
     for(const [id,a,b] of items) {
-      const [w,h]=({engine:[172,126],bed:[120,72],fridge:[76,108],fan:[62,84],
+      const [w,h]=art?.objects[id]?.slice(4) || ({engine:[172,126],bed:[120,72],fridge:[76,108],fan:[62,84],
         purifier:[74,90],bench:[110,92],tester:[74,56]})[id];
       const hit=document.createElement('button');
       hit.className='machine';
@@ -212,8 +218,8 @@ function scene() {
   background.height=588;
   deckBackground(background.getContext('2d'));
 
-  const paint=layers[0].renderer.engineer;
-  let last=-1;
+  const paint=layers[0].renderer?.engineer;
+  let last=-1, lastGate=-1;
   function frame(now) {
     const tick=Math.floor(now/85);
     if(last===-1 || (!reducedMotion.matches && last!==tick) || traveling || walk) {
@@ -225,6 +231,10 @@ function scene() {
         const p=Math.min(1,progress-leg);
         const a=path[leg], b=path[leg+1];
         door=M.doors.find(d=>[a,b].includes(d.from)&&[a,b].includes(d.to));
+        if(p>=.28 && lastGate!==leg) {
+          lastGate=leg;
+          if(!door?.shortcut || !s.doorOpen) art?.hiss();
+        }
         actor.room=p<.5?a:b;
         actor.face=deck[b][0]>deck[a][0]?1:-1;
         opening=Math.max(0,Math.min(1,(.42-Math.abs(.5-p))*5));
@@ -245,15 +255,22 @@ function scene() {
       $('nav').inert=traveling;
       ctx.drawImage(background,0,0);
       for(const r of layers) {
-        if(r.room===actor.room) r.renderer.draw(r.items,reducedMotion.matches?4:tick);
+        if(r.room===actor.room) r.draw(reducedMotion.matches?4:tick);
         ctx.globalAlpha=r.room===actor.room?1:.37;
         ctx.drawImage(r.surface,r.x-240,r.y-182);
       }
       ctx.globalAlpha=1;
-      for(const d of M.doors) drawDoor(ctx,d,d.shortcut&&s.doorOpen?1:d===door?opening:0);
-      paint(ctx,actor.x,actor.y,reducedMotion.matches?4:tick,!!walk||traveling,actor.face);
+      for(const d of M.doors) drawDoor(ctx,d,d.shortcut&&s.doorOpen?1:d===door?opening:0,art);
+      const step=reducedMotion.matches?4:tick;
+      if(art?.crew) art.paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
+      else paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
     }
     animationFrame=requestAnimationFrame(frame);
   }
+  if(art && !art.bays) art.ready.then(()=>{
+    if(!stage.isConnected) return;
+    for(const r of layers) r.draw(4);
+    last=-1;
+  });
   frame(start);
 }

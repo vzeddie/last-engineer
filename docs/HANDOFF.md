@@ -2,7 +2,7 @@
 
 The Last Engineer is an original, browser-first engineering adventure set aboard the cargo ship Meridian. The player diagnoses equipment, salvages parts from their own ship, tests hypotheses and improvises repairs. The order of priorities is **core mechanics, then visuals, then expansions**. The current playtest completes one cargo voyage. The latest feedback is that taking machinery apart feels more physical, but the sequence still risks feeling rote.
 
-This handoff describes the gameplay through commit `0b0de0c`. Start with the current build and the review questions below. Use the linked design and architecture docs for details.
+The hands-on build uses an illustrated deck, a canvas tool roll and paper observation sheets. Select the Phillips from the roll below the machine. The equipped tool moves above the service view. Select it there to put it away. Roll up and Hide sheet give the work more space. These controls only change the view. Start with the current build and the review questions below. Use the linked design and architecture docs for details.
 
 ## Which build to play
 

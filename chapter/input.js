@@ -8,6 +8,20 @@ function sound(kind) {
     audio ??= new AudioContext();
     if(audio.state==='suspended') audio.resume();
     const start=audio.currentTime;
+    if(kind==='roll' || kind==='door') {
+      const duration=kind==='door'?.39:.23;
+      const noise=audio.createBuffer(1,Math.floor(audio.sampleRate*duration),audio.sampleRate);
+      const data=noise.getChannelData(0);
+      for(let i=0;i<data.length;i++) data[i]=(Math.random()-.5)*Math.sin(Math.PI*i/data.length)*.19;
+      const source=audio.createBufferSource(), filter=audio.createBiquadFilter();
+      filter.type='bandpass';
+      filter.frequency.setValueAtTime(kind==='door'?3800:950,start);
+      filter.frequency.exponentialRampToValueAtTime(390,start+duration);
+      source.buffer=noise;
+      source.connect(filter).connect(audio.destination);
+      source.start();
+      return;
+    }
     if(kind==='turn' || kind==='snap') {
       // A short metal tooth strike with a decaying scrape. Audio is generated
       // on the first gesture and never requires a download.
