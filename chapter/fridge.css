@@ -14,8 +14,8 @@
   clip-path:polygon(0 38%,15% 38%,16% 24%,21% 8%,26% 4%,32% 4%,32% 0,77% 0,80% 4%,93% 5%,99% 23%,100% 66%,95% 82%,89% 84%,89% 100%,76% 100%,73% 90%,40% 90%,38% 100%,24% 100%,25% 86%,20% 81%,16% 60%,15% 50%,0 50%)
 }
 /* The same motor faces the other way in the pump. Keep the plate legible. */
-:is(.plate:is(.fan,.pump),.pumpPreview) .motorSprite.cold {transform:scaleX(-1)}
-:is(.plate:is(.fan,.pump),.pumpPreview) .motorSprite.cold::after {
+:is(.plate:is(.fan,.pump,.station,.gauging),.pumpPreview) .motorSprite.cold {transform:scaleX(-1)}
+:is(.plate:is(.fan,.pump,.station,.gauging),.pumpPreview) .motorSprite.cold::after {
   content:attr(data-rating);position:absolute;left:66%;top:38%;width:17%;height:14%;
   display:grid;place-items:center;background:#e1bd82;color:#211811;
   font:bold 6cqw monospace;transform:scaleX(-1)

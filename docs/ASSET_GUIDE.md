@@ -24,3 +24,11 @@ The avatar currently walks automatically. The broader animation target includes 
 
 Color language: structural blue, electrical burnt orange, mechanical purple, fluid teal, containment muted green, condition neutral, amber/red warning. Never rely on color alone. Focused compact context menu, inspect tabs/All, comparison next to scene on desktop, notebook hidden until opened. Asset work comes after core mechanics are validated.
 
+
+## Workshop
+
+The AI-generated workbench and inspection backgrounds live in `chapter/art/station.webp` and `chapter/art/gauge.webp`. Each leaves space for the actual part. The yellow meter from the concept is replaced by calipers to keep the portable voltmeter a dock purchase. The brass drawers open the catalog and the leather notebook opens the journal.
+
+The vise shows one part from the bench tray. The two captive supply clips can be tapped or dragged to the motor. The dial cycles through 5, 12 and 24 V. The red switch runs the existing protected no-load test. The simulation estimates speed and does not model no-load current, so the current window stays blank. Clip position and voltage selection are local controls. Changing parts, leaving or reloading disconnects the leads. Part locations and observations still use the existing save.
+
+In `chapter/caliper.js` the outside jaws close across the cylindrical shaft, perpendicular to its axis. The flat measuring faces are parallel. At contact the gap and the shaft diameter use the same 12 drawing units per millimetre. The fixed jaw sits above the shaft and the slider carries the lower jaw and LCD. The shaft end must clear the beam. The assembly is a magnified illustration and the motor body is not drawn to scale. The calipers close automatically. This visualizes the existing bench fit gauge and adds no new unlock or time cost. Browser tests check contact geometry for each motor and protected test outcomes at emulated phone width.

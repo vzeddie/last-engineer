@@ -37,11 +37,13 @@ function perform(a) {
   u.held=null;
   if(a.id && M.accessible(s,a.id)) u.selected=a.id;
   if(['open','close','isolate','pulse'].includes(a.type)) u.selected=u.focus;
+  const spins=a.type==='test' && u.cue.endsWith(' RPM');
   const testing=a.type==='start' || a.type==='pulse';
   const arc=tripped && a.type!=='lift' && a.type!=='install' && a.group!=='cover';
   if(tripped) sound(arc?'arc':'blocked');
   else if(testing && s.lastFailure) sound('blocked');
-  else if(a.type==='test' || testing) sound('spin');
+  else if(a.type==='test') sound(spins?'spin':'blocked');
+  else if(testing) sound('spin');
   else sound(a.type==='lift'?'drop':'snap');
   const started=a.type==='start' && s.running;
   if(started) sound('spinup');
@@ -53,7 +55,7 @@ function perform(a) {
       if(arc) $('plate')?.classList.add('arcing');
     }
     if(a.type==='pulse') $('plate').classList.add(s.lastFailure?'stalled':'flowing');
-    if(a.type==='test' && !D[a.id].bad && !u.cue.includes('refuses')) $('fixture')?.classList.add('testing');
+    if(spins) $('fixture')?.classList.add('testing');
     if(started) $('scene').classList.add('spinup');
   };
   // Parts and the cover keep their identity across renders, so the browser can
@@ -96,7 +98,7 @@ function transition(update) {
   if(newLid && !oldLid) newLid.animate(lift,{duration:420,easing:'cubic-bezier(.2,.7,.3,1.15)',direction:'reverse'});
 }
 function enter(id) {
-  if(id!==u.focus) s.probes=[];
+  if(id!==u.focus) {s.probes=[];u.bench=null;}
   u.focus=id;
   u.selected=id;
   u.mode='menu';
@@ -151,30 +153,6 @@ function storage() {
   }
   $('storage').innerHTML=bin(M.trays(host),'tray',host==='bench'?'Bench tray':'Local tray')+bin('pouch','pouch','Pouch');
 }
-function workbench() {
-  const parts=contents('bench tray');
-  const id=parts.includes(u.selected)?u.selected:parts[0];
-  u.fixture=id;
-  if(!u.held) u.selected=id||'bench';
-  const motor=id && D[id].kind==='motor';
-  $('scene').innerHTML=`<div id="workbench">
-    <div class="instrument">
-      <small>FIELD LAB &nbsp; / &nbsp; DC TEST SUPPLY</small>
-      <div class="readout">${motor?'NO LOAD · DC':'STANDBY'}</div>
-      <div class="row">${[5,12,24].map(v=>B(v+' V','test:'+v,motor?'':'disabled')).join('')}</div>
-    </div>
-    <div id="fixture" data-drop="fixture">
-      <button class="fixtureLabel" data-drop="fixture">${id?'Swap part':'Place a part here'}</button>
-      ${id?partButton(id):''}
-    </div>
-    <div class="instrument">
-      <small>IDENTIFICATION</small>
-      ${B('Check catalog','assess',id?'':'disabled')}
-      ${id && D[id].kind==='wire' && s.tools.includes('flat')?B('Scrape contact · 12 min','clean'):''}
-    </div></div>`;
-  if(!u.cue) say('Drop a part on the fixture. Pin its sheet and select another to compare.');
-}
-
 function sheet(id,filterable=false) {
   const current=M.availableFacts(s,id);
   const ref=s.pin && s.pin!==id?s.pin:null;
@@ -281,7 +259,7 @@ function run(action) {
     case 'pin': s.pin=s.pin===value?null:value; say(s.pin?'Reference pinned.':'Reference removed.'); break;
     case 'unpin': s.pin=null; break;
     case 'pack': return perform({type:'transfer',id:value,host,dest:'pouch'});
-    case 'test': return perform({type,id:u.fixture,voltage:Number(value)});
+    case 'lab': return benchAction(value);
     case 'assess': return perform({type,id:u.fixture});
     case 'move': return perform({type,id:host});
     case 'buy': return perform({type,item:value});

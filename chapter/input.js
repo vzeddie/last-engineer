@@ -139,6 +139,7 @@ function release() {
   clearInterval(gesture.ratchet);
   gesture.el.classList.remove('turning','pulling');
   gesture.ghost?.remove();
+  if(gesture.clip) gesture.el.style.translate='';
   if(gesture.lid) gesture.lid.style.translate='';
   for(const el of gesture.tethered||[]) el.style.translate='';
   document.querySelectorAll('.aim').forEach(el=>el.classList.remove('aim'));
@@ -176,20 +177,22 @@ document.addEventListener('click',e=>{
 },true);
 function begin(e) {
   if(e.isPrimary) handledPress=false;
-  const el=e.target.closest('[data-turn],[data-piece]');
+  const el=e.target.closest('[data-turn],[data-piece],.testClip');
   if(!el || gesture || e.button!==0 || !e.isPrimary) return;
   e.preventDefault();
   handledPress=true;
   if(s.driver==='voltmeter' && el.matches('.plug.seated')) return probeAt(targetFor(el));
   el.setPointerCapture(e.pointerId);
   gesture={el,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+  if(el.matches('.testClip')) gesture.clip=el.dataset.action.split(':')[1];
   if(el.dataset.turn) turn(el);
 }
 function movePointer(e) {
   const g=gesture;
   if(!g || g.pointer!==e.pointerId || g.el.dataset.turn) return;
   const dx=e.clientX-g.x, dy=e.clientY-g.y;
-  if(!g.ghost && Math.hypot(dx,dy)<7) return;
+  if(!g.ghost && !g.paths && Math.hypot(dx,dy)<7) return;
+  if(g.clip) return pullClip(g,dx,dy);
   const {piece,end}=g.el.dataset;
   if(piece==='cover' && lidMotion[u.focus]) {
     if(reducedMotion.matches || s.covers[u.focus].screws.some(Boolean)) return;
@@ -255,6 +258,11 @@ function movePointer(e) {
 function finish(e) {
   const g=gesture;
   if(!g || g.pointer!==e.pointerId) return;
+  if(g.clip) {
+    release();
+    if(!g.paths || g.onMotor!==u.bench[g.clip]) benchAction(g.clip);
+    return;
+  }
   const {piece,end,turn}=g.el.dataset;
   const target=g.ghost?targetFor(document.elementFromPoint(e.clientX,e.clientY)):null;
   // Let the departing lid keep its dragged position. Cancellation always

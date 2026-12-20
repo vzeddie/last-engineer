@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 export function chapter(read,classic,menu) {
   // Embed each texture once so the downloadable voyage also works offline.
-  const textures=['closed','interior','cradle','burnt','spare','galley','quarters','filtration'].map(key=>{
+  const textures=['closed','interior','cradle','burnt','spare','galley','quarters','filtration','station','gauge'].map(key=>{
     const file=new URL('./art/'+key+'.webp',import.meta.url);
     return '--'+key+':url(data:image/webp;base64,'+readFileSync(file,'base64')+')';
   }).join(';');
@@ -23,6 +23,8 @@ export function chapter(read,classic,menu) {
     portion(read('pages/rooms.js'),'function pixelRoom','function select('),
     read('pages/ship.js'),
     read('chapter/surface.js'),
+    read('chapter/bench.js'),
+    read('chapter/caliper.js'),
     read('chapter/input.js'),
     portion(guide,'const lessons','function liveLesson'),
     read('chapter/thoughts.js'),
@@ -39,9 +41,9 @@ export function chapter(read,classic,menu) {
     <p>Meridian’s live drives can trip their breaker if you disturb a mount with the circuit connected, remove positive first or reconnect positive last. Follow the actual supply leads. A reset costs six flight minutes and leaves the drive isolated. These rules model the fictional ship only.</p>
     <p>Test pulse checks the exposed pump under load before you close the covers. It uses a separate protected supply.</p>
     <p>After delivery, the voltmeter reads between any two contacts you tap. Leave the probes on and run a test pulse to read under load.</p>
-    <p>In the workshop put a part on the fixture to identify and test it. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
+    <p>Put a part in the vise. Check the catalog drawers or measure a shaft with the calipers. Tap the red and black clips, turn the dial and press the red switch for a protected test. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
-  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+read('chapter/donors.css')+'</style></head><body>'+
+  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+read('chapter/donors.css')+read('chapter/bench.css')+'</style></head><body>'+
     read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html'))+model+'</script><script>'+js+'</script>'+
     chapterMenu+'</body></html>';
 }

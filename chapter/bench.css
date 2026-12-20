@@ -1,0 +1,46 @@
+#workbench {aspect-ratio:1671/941;background:var(--station) center/cover;border-radius:1cqw;overflow:hidden}
+#workbench.gauging {background-image:var(--gauge)}
+#workbench button,#workbench output,.fieldNote,#fixture,.testCable,.gauging .specimen {position:absolute}
+#workbench button:not(:disabled):hover {outline:2px solid #ffdc95}
+#workbench button:focus-visible {outline-offset:-2px}
+#workbench .benchControl,.plate .viseTarget {
+  display:flex;align-items:end;justify-content:center;white-space:nowrap;
+  text-shadow:0 1px 3px #000,0 0 5px #000;color:#fff2cb;
+  font:bold clamp(10px,1.7cqw,18px) monospace;
+  background:linear-gradient(transparent 62%,#0e1723bd);border-radius:5px
+}
+#workbench .benchControl:disabled {visibility:hidden}
+#fixture {left:38%;top:45%;width:28%;height:32%}
+.viseTarget {inset:0;width:100%}
+#fixture:has(.specimen):not(.possible) .viseTarget {visibility:hidden}
+#fixture.possible .specimen {pointer-events:none;opacity:.4}
+#fixture .specimen {inset:0 0 15%;width:100%;height:85%;filter:drop-shadow(0 .9cqw .5cqw #100d0ad9)}
+.specimen .partArt {display:block;width:100%;height:100%;max-height:100%}
+.partsPan {left:12%;top:36%;width:22%;height:19%}
+.station output {left:40%;top:25%;width:7%;height:5%;display:grid;place-items:center;font:bold 2.35cqw monospace;color:#ffb965;text-shadow:0 0 1cqw #ff6500}
+.station .voltageKnob,.station .rocker {width:8%;height:15%;top:38%;transform:translate(-50%,-50%);min-width:27px;min-height:30px}
+.voltageKnob {left:49.3%;display:grid;place-items:center;border-radius:50%}
+.voltageKnob i {display:block;width:4.85cqw;aspect-ratio:1;border-radius:50%;background:var(--station) 49.28% 36.5%/2063% 1162%}
+.rocker {left:41%}
+.spinning .rocker:after,.cutout .rocker:after {content:'';position:absolute;inset:30%;box-shadow:0 0 1.5cqw 1cqw #ff8d2866;background:#ff983342}
+.spinning .specimen:after {content:'';position:absolute;right:0;top:42%;width:2%;height:14%;background:#fffbce;box-shadow:0 0 .6cqw white}
+#workbench .testCable {max-height:none;inset:0;width:100%;height:100%;pointer-events:none;fill:none;filter:drop-shadow(0 .4cqw .2cqw #0009)}
+.testClip {width:10%;height:15%;min-width:32px;transform:translate(-50%,-50%);display:grid;place-items:center;touch-action:none}
+.testClip i {display:grid;place-items:center;width:68%;height:46%;border:1px solid #221913;color:white;font:bold clamp(10px,2.2cqw,22px) monospace;line-height:1;border-radius:.8cqw .4cqw .4cqw .8cqw;background:linear-gradient(#fff6,transparent 35%,#0006),var(--boot);box-shadow:1.3cqw 0 #cca76b,0 .4cqw .4cqw #0009}
+.fieldNote {color:#4a3626;left:76%;width:22%;top:14%;rotate:-3deg;font:italic bold 2.55cqw/1.25 Georgia,serif}
+.gauging .benchControl {opacity:0}
+.gauging .benchControl:is(:focus-visible,:hover) {opacity:1}
+#workbench .returnVise {bottom:3%;left:3%;background:#172637;border:1px solid #cdab74;padding:.5em}
+@media(prefers-reduced-motion:no-preference) {
+  .spinning .specimen:after {animation:shaftMark .12s linear 10}
+  @keyframes shaftMark {50% {transform:scaleY(.15);opacity:.3}}
+}
+.gauging .specimen {left:1%;width:45%;height:44.63%;clip-path:inset(0 16% 0 0)}
+#workbench .caliper {position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none;filter:drop-shadow(.35cqw .65cqw .45cqw #14090088)}
+.gaugeReading {width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:no-preference) {
+  .lcdDigits {animation:readJaw .55s step-end}
+  @keyframes readJaw {from {opacity:0}to {opacity:1}}
+  .slider {animation:seatJaw .55s ease-out}
+  @keyframes seatJaw {from {transform:translateY(97px)}}
+}
