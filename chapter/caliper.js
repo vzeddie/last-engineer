@@ -2,6 +2,9 @@
 // occupies 12 drawing units on both the etched scale and the outside jaws.
 function gaugeView(id) {
   const d=D[id], gap=d.shaft*12, fixed=370, moving=fixed+gap;
+  // The bore contacts face away from each other. Mirror the same taper
+  // about the slider's contact plane so both pairs read the same span.
+  const insideJaw='M1028 0H1172V7L1080 20H1028Z';
   const ticks=Array.from({length:48},(_,i)=>{
     const y=fixed+12*i;
     return `<path d="M910 ${y}h${i%5?21:40}" stroke="#32251c" stroke-width="2"/>
@@ -36,7 +39,7 @@ function gaugeView(id) {
       <g filter="url(#brushed)" stroke="#3b271c" stroke-width="4" fill="url(#alloy)">
         <path class="beam" d="M894 249H1028V950H894Z"/>
         <path class="fixedJaw" d="M710 370V338L792 271H894V370Z"/>
-        <path d="M1028 275L1080 330L1150 361V370H1028Z"/>
+        <path class="insideFixed" transform="translate(0 ${fixed})" d="${insideJaw}"/>
       </g>
       <path d="M710 368H841M711 338L795 273H891M902 260V941" stroke="#fff0d4" stroke-width="4" fill="none"/>
       <path d="M1008 250V941" stroke="#796454" stroke-width="8"/>
@@ -45,7 +48,7 @@ function gaugeView(id) {
         <g class="slider">
           <g filter="url(#brushed)" stroke="#35251a" stroke-width="4" fill="url(#alloy)">
             <path class="movingJaw" d="M710 0V32L792 100H880V0Z"/>
-            <path d="M1028 0H1150V-9L1080 -40H1028Z"/>
+            <path class="insideMoving" transform="scale(1 -1)" d="${insideJaw}"/>
             <rect x="842" y="-17" width="240" height="195" rx="9"/>
             <rect x="891" y="165" width="133" height="69" rx="11"/>
             <rect x="862" y="184" width="39" height="42" rx="6" fill="url(#knurl)"/>
