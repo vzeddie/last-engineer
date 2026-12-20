@@ -6,7 +6,7 @@ const {resolve}=require('node:path');
 module.exports=function chapterFixture(html) {
   const context=vm.createContext({module:{},structuredClone});
   vm.runInContext(html.split('<script>')[1].split('</script>')[0],context);
-  for(const file of ['service.js','model.js'])
+  for(const file of ['modules.js','service.js','model.js'])
     vm.runInContext(readFileSync(resolve(__dirname,'../chapter',file),'utf8'),context,{filename:file});
   return vm.runInContext('({base:module.exports,model:createChapter(module.exports),createChapter,createService,shipAssemblies})',context);
 };

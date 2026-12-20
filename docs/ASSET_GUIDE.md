@@ -38,6 +38,12 @@ The avatar currently walks automatically. The broader animation target includes 
 Color language: structural blue, electrical burnt orange, mechanical purple, fluid teal, containment muted green, condition neutral, amber/red warning. Never rely on color alone. Focused compact context menu, inspect tabs/All, comparison next to scene on desktop, notebook hidden until opened. Asset work comes after core mechanics are validated.
 
 
+## Galley coffee machine
+
+The 1254 × 1254 AI-generated atlas in `chapter/art/coffee.webp` contains the front, open chassis, isometric deck sprite, solenoid, element and fuse. The deck loader removes the black matte. `brewerSprites` crops the loose objects once for the service view, notebook, tray, pouch and vise. The hose and fixed pipes use SVG. Keep `brewerSeats`, `brewerPlumbing` and the artwork registered on the 720 × 380 logical plate. The square clip and plug controls operate independently from the component above them.
+
+Check the two large front screws, central lid and orange switch at phone width. The switch sits outside the lid's drag area. On the open plate each part and retainer has a minimum 44 × 44 CSS pixel target. Check labels on the deck with all three appliances present and after moving a donor. The coffee label sits below the machine to keep the other two names clear.
+
 ## Workshop
 
 The AI-generated workbench and inspection backgrounds live in `chapter/art/station.webp` and `chapter/art/gauge.webp`. Each leaves space for the actual part. The yellow meter from the concept is replaced by calipers to keep the portable voltmeter a dock purchase. The brass drawers open the catalog and the leather notebook opens the journal.

@@ -8,6 +8,23 @@ function sound(kind) {
     audio ??= new AudioContext();
     if(audio.state==='suspended') audio.resume();
     const start=audio.currentTime;
+    if(kind==='brew') {
+      // A short train of solenoid strokes followed by steam escaping.
+      const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*1.6),audio.sampleRate);
+      const samples=buffer.getChannelData(0);
+      let hiss=0;
+      for(let i=0;i<samples.length;i++) {
+        const t=i/audio.sampleRate, stroke=t%.14;
+        hiss=hiss*.76+(Math.random()-.5)*.24;
+        const knock=t<.98?Math.sin(2*Math.PI*(210*stroke-520*stroke*stroke))*Math.exp(-47*stroke):0;
+        samples[i]=knock*.12+hiss*.45*Math.sin(Math.PI*Math.max(0,t-.6));
+      }
+      const source=audio.createBufferSource();
+      source.buffer=buffer;
+      source.connect(audio.destination);
+      source.start();
+      return;
+    }
     if(kind==='roll' || kind==='door') {
       const duration=kind==='door'?.39:.23;
       const noise=audio.createBuffer(1,Math.floor(audio.sampleRate*duration),audio.sampleRate);
@@ -72,7 +89,9 @@ function markTargets(id,end) {
   const held=M.service.restraints(s,u.focus,id);
   if(held?.length) {
     for(const part of held) {
-      const target=part.kind==='screw'?'[data-turn="'+part.group+':'+part.index+'"]':
+      const target=part.key?'[data-action="latch:'+part.key+'"]':
+        part.kind==='bridge'?'[data-piece="'+part.id+'"]':
+        part.kind==='screw'?'[data-turn="'+part.group+':'+part.index+'"]':
         part.kind==='plug'?'[data-piece="'+part.id+'"][data-end="to"]':'.collar';
       $('plate').querySelector(target)?.classList.add('retaining');
     }
@@ -83,6 +102,8 @@ function markTargets(id,end) {
     if(s.parts[id].loc==='pouch' || here) options.push('tray');
     if(s.parts[id].loc!=='pouch') options.push('pouch');
     if(u.focus==='bench' && u.fixture!==id) options.push('fixture');
+    const seat=M.service.seatFor(u.focus,id);
+    if(!here && seat) options.push('seat:'+seat);
     if(!here && D[id].kind==='motor' && !M.motorAt(s,u.focus)) options.push('mount');
     if(!here && D[id].kind==='coupler') options.push('shaft');
   }
@@ -122,6 +143,7 @@ function drop(piece,end,dest,dragged) {
     if(s.edges[piece]?.[end]) return perform({type:'end',host,id:piece,end,port:null});
     return pick(piece,end);
   }
+  if(dest?.startsWith('seat:')) return perform({type:'install',host,id:piece,seat:dest.slice(5)});
   if(dest==='mount' || dest==='shaft') {
     if(D[piece].kind!==(dest==='mount'?'motor':'coupler')) return feedback('That won’t fit here.',true);
     return perform({type:'install',host,id:piece});
@@ -151,7 +173,7 @@ function pick(id,end) {
   const held=M.service.restraints(s,u.focus,id);
   if(held?.length) {
     const count=kind=>held.filter(part=>part.kind===kind).length;
-    const names=[['plug','plug'],['screw','mounting screw'],['adapter','shaft adapter']];
+    const names=[['plug','plug'],['screw','mounting screw'],['adapter','shaft adapter'],['clip','spring clip'],['bridge','hose']];
     const list=names.filter(([kind])=>count(kind)).map(([kind,label])=>
       count(kind)+' '+label+(count(kind)>1?'s':''));
     return feedback('Still attached · '+list.join(' · '));

@@ -77,8 +77,10 @@ const deckArt={
     ctx.restore();
   },
   rooms:{Engineering:0,Workshop:1,Galley:2,Quarters:3},
+  positions:{Galley:{purifier:[120,205],fridge:[240,139],coffee:[346,215]}},
   // source rectangle, destination footprint anchored at the appliance feet
   objects:{
+    coffee:[9,923,271,290,101,106],
     engine:[8,12,480,459,176,139],bench:[528,7,486,477,133,107],
     bed:[1041,15,494,463,129,94],fridge:[98,492,323,516,79,124],
     purifier:[529,518,461,480,93,94],fan:[1099,502,344,493,77,99],
@@ -91,13 +93,13 @@ const deckArt={
     ctx.drawImage(this.bays,n%2*768,Math.floor(n/2)*512,768,512,0,0,480,310);
     for(const [id,x,y] of items) {
       const [a,b,c,d,w,h]=this.objects[id];
-      const offline=['fan','fridge','purifier'].includes(id) && M.donorOffline(s,id);
+      const offline=['fan','fridge','purifier','coffee'].includes(id) && M.donorOffline(s,id);
       ctx.save();
       ctx.translate(x,y);
       ctx.fillStyle='#0e0b0ba8';
       ctx.beginPath();ctx.ellipse(0,-9,w*.47,11,0,0,Math.PI*2);ctx.fill();
       if(offline) ctx.globalAlpha=.69;
-      ctx.drawImage(this.devices,a,b,c,d,-w/2,-h,w,h);
+      ctx.drawImage(id==='coffee'?this.brewer:this.devices,a,b,c,d,-w/2,-h,w,h);
       if(id==='engine'||offline||id==='tester') {
         const color=offline?'#ff613d':id==='engine'&&!s.running?'#ff9d32':'#59ffe3';
         ctx.globalAlpha=offline||s.running||tick%15<10?1:.4;
@@ -109,6 +111,7 @@ const deckArt={
     return true;
   }
 };
-deckArt.ready=Promise.all([atlas('cabins'),atlas('machines'),atlas('crew')]).then(([bays,devices,crew])=>{
-  Object.assign(deckArt,{bays,devices,crew});
+deckArt.ready=Promise.all([atlas('cabins'),atlas('machines'),atlas('crew'),atlas('coffee')]).then(([bays,devices,crew,brewer])=>{
+  brewerSprites(brewer);
+  Object.assign(deckArt,{bays,devices,crew,brewer});
 }).catch(()=>console.warn('Using the pixel deck fallback.'));

@@ -25,6 +25,7 @@ lessons.close[1]='I’ll seat the inner cover and tighten its screws, then do th
 
 function liveLesson() {
   const host=u.focus;
+  if(host==='coffee') return s.covers.coffee.open?'detach':'open';
   if(u.mode==='door') return 'doors';
   if(s.docked) return s.chapter===2?'finish':'coldchain';
   if(s.running && !host) return 'finish';
@@ -47,6 +48,7 @@ function liveLesson() {
 
 function explain(key) {
   const h=u.focus, c=s.covers[h], id=u.selected;
+  if(h==='coffee') return coffeeThought();
   if(key==='doors') return !M.powered(s) && !s.doorOpen ?
     'There goes my shortcut. I’ll have to go through Engineering and the Galley to get to bed.' : lessons.doors[1];
   if(s.docked && s.chapter===2) return s.cargo.warm<=M.leg.budget?

@@ -8,6 +8,7 @@ function motorArt(id) {
 
 function partArt(id) {
   const d=D[id];
+  if(d.detail) return brewerPart(id);
   if(d.kind==='motor') return motorArt(id);
   const body=d.kind==='wire'?
     `<path d="M12 64C15 6 118 8 115 48S42 94 38 44 133 10 152 49" fill="none" stroke="${d.color}" stroke-width="9"/><path d="M12 58v17m140-32v17" stroke="#f5cd80" stroke-width="12"/>`:
@@ -29,6 +30,7 @@ function screw(group,i,x,y,tight) {
 // Art landmarks in plate coordinates. The lid travels separately from the
 // chassis so opening it leaves the hoses, feet and fault lamp in place.
 const serviceCovers={
+  coffee:{points:[[54,83],[666,83]],bounds:[408,203,353,209],label:'Lift front'},
   fan:{points:[[166,187],[550,187]],bounds:[358,187,293,223],label:'Lift guard'},
   purifier:{points:[[356,90],[661,288]],bounds:[509,188,210,228],label:'Lift pump lid'},
   engine:{points:[[62,105],[661,275],[660,105],[62,275]],bounds:[360,190,490,163]},

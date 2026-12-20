@@ -1,0 +1,39 @@
+.plate.coffee {aspect-ratio:1254/424;min-height:158px;border-radius:8px}
+.coffee .lid {background:var(--coffee) center top/100% 296% no-repeat}
+.coffee:has(.moduleSeat) {aspect-ratio:1.95;min-height:228px;background:var(--coffee) center 53.3%/100% 405% no-repeat}
+.coffee .anchor {min-width:44px;min-height:44px;border-radius:6px}
+.coffee .screw {border-radius:50%}
+.coffee .brewButton {align-items:end;z-index:2}
+.brewButton span,.catch span {background:#21160bea;border:1px solid #b38353;font:600 clamp(11px,1.75cqw,17px) monospace;color:#ffe4bd;padding:1px 4px;border-radius:4px}
+.brewButton:hover,.coffee .moduleSeat:hover {outline:2px solid #ffd688}
+.coffee .moduleSeat {filter:drop-shadow(0 .9cqw .7cqw #000b)}
+.coffee .moduleSeat.vacant {width:auto;color:#e4c399;border:2px dashed #b39869;background:#1a1411ad;font-size:clamp(11px,2cqw,20px)}
+.brewerPart {display:block;background:center/contain no-repeat}
+.moduleSeat .partArt {display:block;width:100%;height:100%;max-height:none}
+.coffee>.art:first-child {translate:none}
+.coffee .catch {align-content:end;gap:2px}
+.catch i {display:block;position:relative;width:60%;height:clamp(20px,4.4cqw,45px);border-radius:3px;border:2px solid #382211;
+  background:linear-gradient(90deg,#42322c,#dfcfa8 25%,#6e6761 38%,#352013 43% 57%,#d0bd98 66%,#786954);box-shadow:0 3px 4px #0009}
+.catch i::before {content:'';position:absolute;inset:-32% 14% 53%;border:2px solid #49311b;border-radius:3px;
+  background:linear-gradient(#dbc5a9,#645a52 40%,#c5bdaf 70%,#4e3421);box-shadow:0 2px 2px #000a}
+.terminal i {background:repeating-linear-gradient(90deg,#601c0c,#dc5026 15%,#731e0b 22%)}
+.terminal i::before {background:linear-gradient(#261008,#d4883b 35%,#ffdda5 50%,#442615 70%)}
+.catch[aria-pressed=false] i {translate:0 22%;rotate:18deg}
+.catch[aria-pressed=false] span {border-style:dashed;color:#ffbe69}
+.catch:disabled {opacity:.4}
+.coffee .catch.retaining {outline-offset:-2px}
+.coffee .moduleSeat:focus-visible,.coffee .catch:focus-visible {outline:3px solid #ffdf8d}
+@media(prefers-reduced-motion:no-preference) {
+  .coffee.brewing:before {content:'';position:absolute;left:18%;top:42%;width:4%;height:18%;background:#ffe8ca9c;filter:blur(7px);z-index:3;pointer-events:none;animation:steam 1.3s ease-out 3 both}
+  @keyframes steam {from {opacity:0} 30% {opacity:.9} to {opacity:0;transform:translate(35%,-145%) scale(1.8)}}
+  .coffee .released i {animation:unseat .26s ease-out}
+  @keyframes unseat {from {translate:0;rotate:0deg}}
+  .coffee .catch:active i {transform:translateY(12%)}
+}
+
+/* Stagger labels in the three-machine galley at whole-deck scale. */
+.pixelRoom [data-obj=coffee] span {bottom:auto;top:100%;left:40%}
+@media(max-width:390px) {
+  .pixelRoom [data-obj=coffee] span {left:28%}
+  .coffee .catch span {padding-inline:2px;font-size:10px}
+}

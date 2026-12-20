@@ -38,13 +38,14 @@ The Pages workflow builds and deploys on pushes to `main`. The owner authorized 
 | --- | --- |
 | Reference model and legacy UI | [index.html](../index.html) |
 | Static build, Classic integration and Pages workflow | [pages/build.mjs](../pages/build.mjs), [chapter/build.mjs](../chapter/build.mjs), [pages.yml](../.github/workflows/pages.yml) |
+| Galley brewer, component seats, clips and plugs | [chapter/modules.js](../chapter/modules.js), [chapter/brewer.js](../chapter/brewer.js), [chapter/brewer.css](../chapter/brewer.css) |
 | Appliance profiles, visible restraints and reassembly | [chapter/service.js](../chapter/service.js), [authoring notes](TECHNICAL_ARCHITECTURE.md#service-rules) |
 | Hands-on actions, triggers, storage locations and save migration | [chapter/model.js](../chapter/model.js) |
 | Rendering, input and tutorial | [chapter/controller.js](../chapter/controller.js), [chapter/surface.js](../chapter/surface.js), [chapter/input.js](../chapter/input.js), [chapter/thoughts.js](../chapter/thoughts.js) |
 | Deck gestures, shared ship view and route graph | [chapter/camera.js](../chapter/camera.js), [pages/ship.js](../pages/ship.js), [pages/rooms.js](../pages/rooms.js), [pages/deck.js](../pages/deck.js) |
 | Tool progression experiment and headless Godot comparison | [experiments/assembly](../experiments/assembly/) |
 
-Edit source files and regenerate `site/`. The build currently composes the hosted pages by extracting parts of the reference HTML and injecting shared scripts. It reuses the reference DC solver in the hands-on voyage with a separate controller, additional transactional actions and revised part ratings. Hands-on payload version 2 migrates version 1 under the same storage key, preserving notes and placement, updating discovered ratings and dropping stale fridge tests. See [technical architecture](TECHNICAL_ARCHITECTURE.md) for current debt and the target model.
+Edit source files and regenerate `site/`. The build currently composes the hosted pages by extracting parts of the reference HTML and injecting shared scripts. It reuses the reference DC solver in the hands-on voyage with a separate controller, additional transactional actions and revised part ratings. Hands-on payload version 2 migrates version 1 under the same storage key, preserving notes and placement, updating discovered ratings and dropping stale fridge tests. Payload version 3 adds the Galley brewer and its captive connections to older voyages. The winch remains test-only. See [technical architecture](TECHNICAL_ARCHITECTURE.md) for current debt and the target model.
 
 ## Verification
 

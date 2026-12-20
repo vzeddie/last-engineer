@@ -469,3 +469,56 @@ test('pinching over a machine and panning never open it or spend time',async t=>
   await click('[data-obj=engine]');
   assert.ok(await p.isVisible('#plate.engine'));
 });
+
+for(const mobile of [true,false]) test('galley espresso by '+(mobile?'touch':'mouse and keyboard')+' from teardown to hot coffee',async t=>{
+  const {p,click,act,state,screws,drag}=await open(t,mobile);
+  await click('[data-room=Galley]');
+  await click('[data-obj=coffee]');
+  assert.equal(await p.locator('#plate .moduleSeat').count(),0);
+  await act('brew');
+  assert.match(await p.innerText('#cue'),/espresso/);
+  await act('isolate');
+  await act('driver:ph2');
+  if(mobile) await screws('cover',2);
+  else for(const i of [0,1]) {
+    await p.focus('[data-turn="cover:'+i+'"]');
+    await p.keyboard.down('Space');
+    await p.waitForSelector('.turning');
+    await p.waitForSelector('.turning',{state:'detached'});
+    await p.keyboard.up('Space');
+  }
+  await click('.hatch');
+  assert.equal(await p.locator('.moduleSeat').count(),4);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(mobile) assert.ok(await p.locator('#plate .catch,#plate .moduleSeat').evaluateAll(els=>
+    els.every(el=>el.offsetHeight>=44 && el.offsetWidth>=44)));
+  const part=id=>'[data-piece="'+id+'"]';
+  const seat=id=>'[data-drop="seat:'+id+'"]';
+  const choose=sel=>mobile?click(sel):p.press(sel,'Enter');
+  await choose(part('solenoid'));
+  assert.equal(await p.locator('.retaining').count(),3);
+  if(mobile) {
+    await click(part('tube'));
+    await click(pouch+' .binLabel');
+  } else await drag(part('tube'),pouch);
+  assert.equal((await state()).parts.tube.loc,'pouch');
+  for(const key of ['pumpPlug','pumpClip','heatPlug','heatClip']) await choose('[data-action="latch:'+key+'"]');
+  for(const id of ['coil','solenoid','cutoff']) {
+    await choose(part(id));
+    await choose(tray+' .binLabel');
+    assert.equal((await state()).parts[id].loc,'tray:coffee');
+  }
+  await p.reload();
+  assert.equal(await p.locator('#plate .moduleSeat.vacant').count(),4);
+  for(const [id,key] of [['solenoid','pump'],['coil','heater'],['tube','line'],['cutoff','fuse']]) {
+    await choose(part(id));
+    await choose(seat(key));
+    assert.equal((await state()).parts[id].loc,'coffee');
+  }
+  for(const key of ['pumpPlug','pumpClip','heatPlug','heatClip']) await choose('[data-action="latch:'+key+'"]');
+  await act('close');
+  await screws('cover',2);
+  await act('isolate');
+  await act('brew');
+  assert.match(await p.innerText('#cue'),/espresso/);
+});

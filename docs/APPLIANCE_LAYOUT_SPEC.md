@@ -144,7 +144,7 @@ function parkingFor(host, slot) {
 
 ## Compatibility (non-negotiable)
 
-- Save key remains `meridian.hands.v1`, internal state version remains **2**. Existing version 1 → 2 migration in M.resume is unchanged. No new migration or serialized layout fields.
+- Save key remains `meridian.hands.v1`, the historical layout baseline was version 2. On current main preserve version **3** and both existing migrations in M.resume, including the Galley brewer. No new migration or serialized layout fields.
 - Preserve all IDs, part locations, covers/screw and mount indices, edges, installed drives and adapters, tools, isolation/trips, probes, facts, notes, focus, sound, clock, chapter, cargo, credits and other save fields. No new observations or hidden specs merely because of rendering. Match existing render-time observations/save behavior.
 - Preserve DOM contracts: data-turn="cover:0"/"mount:0", data-piece, data-end, data-drop="from:plus"/"to:minus", data-key="part-cold"/"plug-en-to", data-point, data-module, data-bus, data-running and current classes/accessible names. Keep model action types/payloads unchanged.
 - Geometry never decides fit, electrical functionality, tool validity, penalties, time or discovery. Preserve all mechanical/electrical restrictions, live-circuit hazards, pump/engine nesting, donor tradeoffs, meter/pulse results, cargo outcomes, and local tray/pouch/bench behavior.
