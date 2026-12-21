@@ -45,14 +45,15 @@ const deckArt={
     this.colors=key;
     return this.uniform=sheet;
   },
-  paint(ctx,x,y,t,walking,face) {
-    const frame=walking?[0,1,0,2][t%4]:0;
+  paint(ctx,x,y,t,walking,face,stride) {
+    const phase=stride/84;
+    const frame=walking?[0,1,0,2][Math.floor(phase*4)%4]:0;
     ctx.save();
     ctx.translate(x,y);
     ctx.scale(face,1);
     ctx.fillStyle='#06080bb0';
     ctx.beginPath();ctx.ellipse(0,-1,18,5,0,0,Math.PI*2);ctx.fill();
-    const offset=walking?(frame?0:2):t%30<15?1:0;
+    const offset=walking?1+Math.cos(phase*4*Math.PI):.7*Math.sin(t*.19);
     ctx.drawImage(this.suit(),[53,434,835][frame],0,368,528,-22,-62-offset,44,63);
     ctx.restore();
   },
@@ -111,6 +112,11 @@ const deckArt={
   // Bottom centers, sightlines into the adjoining rooms and jamb cutouts.
   // The bedside fan and headboard sit in front of the door frames.
   wallDoors:{
+    Workshop:{
+      Engineering:{at:[284,160],sightline:115,
+        approach:{Engineering:[114,247],Workshop:[279,208]},
+        clip:'M244 33 L324 62 V181 L244 151 Z'}
+    },
     Galley:{
       Engineering:{at:[189,165],sightline:208,
         // Start the walk at the Engineering floor edge and clear the fridge.
@@ -119,8 +125,10 @@ const deckArt={
     },
     Quarters:{
       Workshop:{at:[130,170],sightline:250,
+        approach:{Workshop:[324,267],Quarters:[173,202]},
         clip:'M90 49 L170 20 V166 L106 193 V159 L94 155 V150 Q113 132 90 117 Z'},
       Galley:{at:[369,166],sightline:140,
+        approach:{Galley:[179,261],Quarters:[318,190]},
         clip:'M329 20 L409 52 V159 L394 162 V181 L329 158 Z'}
     }
   },
@@ -128,13 +136,13 @@ const deckArt={
   // The last three Workshop slots are reserved for relocated donors.
   fixtures:{
     Engineering:{engine:[256,151,109,97]},
-    Workshop:{bench:[312,165,115,97],tester:[414,161,63,61],
+    Workshop:{bench:[353,181,64,101],tester:[414,161,63,61],
       fridge:[79,208,61,107],purifier:[146,166,60,75],fan:[205,129,60,60]},
     Galley:{purifier:[98,157,63,81],fridge:[267,171,64,112],coffee:[394,158,58,56]},
     Quarters:{fan:[85,165,56,53],bed:[361,270,153,89]}
   },
-  panels:{Quarters:[194,134,57,55],Workshop:[349,251,55,56]},
-  framing:{Engineering:{width:458,offset:44},Quarters:{width:408,offset:9},Workshop:{width:410,offset:7},Galley:{width:398,offset:4}},
+  panels:{Quarters:[194,134,57,55],Workshop:[334,249,55,56]},
+  framing:{Engineering:{width:534,offset:-3},Quarters:{width:408,offset:9},Workshop:{width:428,offset:5},Galley:{width:398,offset:4}},
   // Trace the visible casing on demand. Keep the larger rectangular hit
   // areas above independent of the artwork so a fingertip can miss the edge.
   outlines:{
@@ -155,9 +163,10 @@ const deckArt={
       door:'M181 89 H207 V122 H181 Z'
     },
     Workshop:{
-      bench:'M248 108 L291 82 L318 64 Q345 65 357 93 L329 106 L315 86 L303 94 L310 110 L372 124 V170 L295 147 L290 161 L264 158 L267 138 L248 129 Z',
+      Engineering:'M246 36 L322 65 V176 L246 147 Z',
+      bench:'M321 118 L344 102 L353 82 Q376 81 380 107 L366 119 L354 113 L348 130 L385 143 V180 L351 172 L341 180 L329 173 L331 151 L321 145 Z',
       tester:'M389 111 L411 105 L441 116 V151 L422 158 L389 147 Z',
-      door:'M336 207 H362 V240 H336 Z',
+      door:'M321 205 H347 V238 H321 Z',
       fridge:'M48 120 Q49 107 78 101 L107 107 V194 L61 210 L48 205 Z',
       purifier:'M119 119 L133 97 L159 91 L171 100 V152 L140 168 L119 154 Z',
       fan:'M200 111 A19 19 0 1 1 211 111 L219 117 Q221 129 193 125 L193 117 Z'
@@ -166,7 +175,14 @@ const deckArt={
   addOutlines(stage,room) {
     const [x,y]=world(room,0,0);
     const paths=[...stage.querySelectorAll('.machine,.doorControl')].map(button=>{
-      const d=this.outlines[room][button.dataset.obj||button.dataset.exit||'door'];
+      // A shared door is painted in one room's coordinates from both sides.
+      const dest=button.dataset.exit;
+      if(dest) {
+        const [owner,other]=this.wallDoors[room]?.[dest]?[room,dest]:[dest,room];
+        const [a,b]=world(owner,0,0);
+        return '<path data-destination="'+dest+'" transform="translate('+(a-x)+' '+(b-y)+')" d="'+this.outlines[owner][other]+'"/>';
+      }
+      const d=this.outlines[room][button.dataset.obj||'door'];
       return d?'<path d="'+d+'"/>':'';
     });
     stage.insertAdjacentHTML('afterbegin',
@@ -204,6 +220,20 @@ const deckArt={
       cabin(this.relocated);
       ctx.restore();
     }
+    if(room==='Workshop') {
+      // Slide the task lamp and vise along the bench, leaving the supply in place.
+      ctx.save();
+      ctx.clip(new Path2D('M313 53 L388 82 V156 L372 162 L365 181 L340 172 L340 157 L310 144 Z'));
+      ctx.translate(39,15);
+      cabin(this.bays);
+      ctx.restore();
+      // Continue the steel deck beneath the threshold where the toolbox was.
+      ctx.save();
+      ctx.clip(new Path2D('M239 137 L322 169 V191 L238 159 Z'));
+      ctx.translate(34,-13);
+      cabin(this.bays);
+      ctx.restore();
+    }
     if(room==='Galley') {
       // Move the purifier and its counter together, including the empty shelf.
       ctx.save();
@@ -215,21 +245,86 @@ const deckArt={
     for(const [id,x,y,w,h] of items) {
       const offline=['fan','fridge','purifier','coffee'].includes(id) && M.donorOffline(s,id);
       if(offline) this.lamp(ctx,x+w*.26,y-h*.72,'#ff622d');
-      if(id==='engine') this.lamp(ctx,290,66,s.running?'#84dfae':'#ffb94a',s.running?1:.5+.4*Math.sin(tick*.32));
+      if(id==='engine') {
+        const live=M.powerState(s,id)==='live';
+        if(live && s.running) {
+          ctx.save();
+          ctx.clip(new Path2D('M216 87 V70 L251 52 L285 62 V76 L308 87 V123 L261 140 L218 126 Z'));
+          ctx.translate([0,1,0,-1][tick%4],tick%2);
+          cabin(this.bays);
+          ctx.restore();
+        }
+        this.lamp(ctx,290,66,!live?'#ff622d':s.running?'#84dfae':'#ffb94a',
+          !live || s.running?1:.5+.4*Math.sin(tick*.32));
+      }
+      if(id==='fan' && !offline) this.rotor(ctx,tick);
+      if(id==='purifier' && !offline) {
+        // Air rising in the two clear filter bowls.
+        for(const [cx,phase] of [[100,0],[111,17],[101,27]]) {
+          const age=(tick+phase)%41;
+          if(age<23) this.lamp(ctx,cx+Math.sin(age*.4),139-age-(cx===111?4:0),'#b9efff',.55,1);
+        }
+      }
     }
-    if(this.panels[room] && room===s.room) {
-      const [x,y,,height]=this.panels[room];
-      const top=y-height/2-15;
-      ctx.drawImage(this.crew,725,553,501,651,x-12,top,24,31);
-      this.lamp(ctx,x,top+9,M.powered(s)?'#ffd477':'#ff622d');
-    }
+    this.lighting(ctx,room,tick);
     return true;
   },
-  lamp(ctx,x,y,color,alpha=1) {
+  panel(ctx,room) {
+    const [x,y,,height]=this.panels[room];
+    const [cx,top]=world(room,x,y-height/2-15);
+    ctx.drawImage(this.crew,725,553,501,651,cx-12,top,24,31);
+    this.lamp(ctx,cx,top+9,M.powered(s)?'#ffd477':'#ff622d');
+  },
+  rotor(ctx,tick) {
+    // Only the impeller inside the stationary brass guard moves.
+    ctx.save();
+    ctx.translate(86.25,134.4);
+    ctx.scale(.94,1);
+    ctx.beginPath();ctx.arc(0,0,13.5,0,Math.PI*2);ctx.clip();
+    ctx.save();
+    ctx.rotate(tick*.37);
+    ctx.drawImage(this.bays,883,711,46,46,-14.5,-14.5,29,29);
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle='#40200d99';
+    ctx.lineWidth=.8;
+    for(let i=0;i<4;i++) {
+      ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(14,0);ctx.stroke();
+      ctx.rotate(Math.PI/4);
+    }
+    ctx.restore();
+    ctx.drawImage(this.bays,900,728,12,12,-3.5,-3.5,7,7);
+    ctx.restore();
+  },
+  lighting(ctx,room,tick) {
+    // Dim tungsten spill with an occasional brief dip at the workbench.
+    const lights=this.lights[room];
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    for(const [x,y,r] of lights) {
+      const phase=tick+x;
+      const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+      glow.addColorStop(0,'#ffb948');
+      glow.addColorStop(.4,'#e8621e77');
+      glow.addColorStop(1,'#e8621e00');
+      ctx.globalAlpha=.17+.045*Math.sin(phase*.17)+.025*Math.sin(phase*.53);
+      if(room==='Workshop' && x===374 && [0,2,3].includes(tick%103)) ctx.globalAlpha=.025;
+      ctx.fillStyle=glow;
+      ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+    ctx.restore();
+  },
+  lights:{
+    Engineering:[[156,108,43],[185,49,24],[302,49,25]],
+    Workshop:[[87,85,23],[196,50,20],[374,105,34]],
+    Galley:[[279,55,18],[436,108,23]],
+    Quarters:[[68,106,23],[202,78,24],[281,91,19]]
+  },
+  lamp(ctx,x,y,color,alpha=1,radius=2.2) {
     ctx.save();
     ctx.globalAlpha=alpha;
     ctx.shadowColor=color;ctx.shadowBlur=6;ctx.fillStyle=color;
-    ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 };

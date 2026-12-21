@@ -48,7 +48,7 @@ export function chapter(read,classic,menu) {
       <h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>`)
     .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
     .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
-    <p>Pinch or scroll over the ship to zoom and drag to look around. Whole ship shows the entire deck. Tap Highlight or press H to find nearby equipment. Menu → Interactive items lists the controls you can reach here. Tap a machine to inspect it.</p>
+    <p>Pinch or scroll over the ship to zoom and drag to look around. Whole ship shows the entire deck. Tap a door to walk through it. Tap Highlight or press H to see destinations and nearby equipment. Menu → Interactive items lists the controls you can reach here. Tap a machine to inspect it.</p>
     <p>Isolating power prevents arcs. Pick up the Phillips from the tool roll below the machine and hold each screw until it clicks. Select the tool above the machine to put it away. Lift the cover. Hold again to tighten after seating the cover.</p>
     <p>Tap a motor to see what still holds it. Pull a plug away or tap it. Drag loose plugs to sockets. Move parts straight to the pouch or leave them on the local tray. You can also select a part and then its destination with taps or Enter. Hold Space on focused screws.</p>
     <p>In the Galley, the orange switch brews espresso. Open the brewer to trace the water path. Select a part to see what holds it. Tap a plug or spring clip to release or refit it. The hose needs a fitting at each end. Live plugs trip the brewer breaker.</p>

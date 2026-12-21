@@ -76,7 +76,7 @@ html:not(.hints) #scene:not(.scanning) .pixelRoom :is(.machine,.doorControl):not
 #scene.scanning .pixelRoom:not(.traveling) .outlines {display:block}
 #scene .pixelRoom.traveling :is(.machine,.doorControl) span {opacity:0}
 .pixelRoom .machine span,.pixelRoom .doorControl span {pointer-events:none}
-.pixelRoom .machine[data-obj=tester] span {left:auto;right:0;transform:none}
+.pixelRoom .machine[data-obj=tester] span {left:auto;right:0;bottom:83%;transform:none}
 .pixelRoom .machine[data-obj=bench] span {left:28%}
 .pixelRoom .machine[data-obj=fan] span {left:65%}
 .pixelRoom[data-occupied=Quarters] .doorControl span {right:auto;left:50%;transform:translateX(-50%);bottom:100%}
@@ -84,6 +84,11 @@ html:not(.hints) #scene:not(.scanning) .pixelRoom :is(.machine,.doorControl):not
 .pixelRoom[data-occupied=Workshop] .machine[data-obj=purifier] span {left:12%}
 .pixelRoom[data-occupied=Workshop] .machine[data-obj=fan] span {left:36%}
 .pixelRoom[data-occupied=Workshop] .machine span {font-size:11px}
+@media(max-width:540px) {
+  .pixelRoom[data-occupied=Engineering] .machine span {font-size:15px}
+  .pixelRoom[data-occupied=Engineering] .exit[data-exit=Workshop] span {left:0;transform:none}
+  .pixelRoom[data-occupied=Engineering] .exit[data-exit=Galley] span {left:auto;right:0;transform:none}
+}
 html:not(.hints) .coffee .catch span {visibility:hidden}
 #shipMenu .hintSwitch {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 #showHints {width:20px;height:20px;accent-color:#f4b551}
