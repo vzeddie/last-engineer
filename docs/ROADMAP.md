@@ -4,7 +4,7 @@
 
 - Preserved the v0.6 reference, built the separate Classic and hands-on routes, and published through GitHub Pages.
 - Built one playable cargo voyage with direct manipulation, contextual internal dialogue, recoverable live electrical faults, a protected load test, and two working repairs through delivery.
-- Connected four animated rooms. Salvaging a door lead changes which routes are open. Donor outages are visible through descriptive feedback.
+- Connected four animated rooms. Salvaging a door lead changes which routes are open. Galley outages spoil food and drain clean water. Restoring service, returning relocated appliances and restocking in port provide recovery paths.
 - Prototyped starter and specialist fasteners in a separate trial. The headless Godot comparison covers fastener labels and tool access. A browser/Godot production comparison remains open.
 - Added model and Chromium regression tests, including a touch playthrough, mid-repair reload and a save migration for the hands-on voyage.
 - Added Chapter Two on the same ship: a second fault (corroded return lead) that mimics a weak motor, a usable voltmeter with idle and loaded readings, a flathead that grants a donor-free repair, a refrigerated crate with a payout that depends on fridge uptime.
@@ -18,7 +18,7 @@
 2. **Generalize proven mechanics.** Promote the minimum shared rules needed for a second fault or unfamiliar appliance. Separate reusable definitions from instances, formalize port types and attachments, and derive donor function from the same underlying rules. Preserve recovery and deterministic replay across save upgrades.
 3. **Prove tool progression in a voyage.** Let a purchased tool reveal evidence or grant access the player can use. Try a specialist fastener that opens a new salvage opportunity without blocking the initial repair. Keep the catalog, pin comparison and notebook useful in both scenarios.
 4. **Validate browser and Windows delivery.** Measure Godot web export and native Windows alongside the browser build before selecting a production engine. Compare first input, save/resume, touch, keyboard, performance and authoring effort on the same small fixture.
-5. **Extend the ship after the core loop is ready.** Turn a small number of service outages into recoverable effects over simulated time, then invest in replaceable art, avatar customization and animation. Additional contracts, economy, destinations, procedural content and general solvers follow.
+5. **Extend the ship after the core loop is ready.** Tune food and water losses against actual repair times. Playtest cabin heat and the value of a working fan, then invest in replaceable art, avatar customization and animation. Additional contracts, economy, destinations, procedural content and general solvers follow.
 
 ## Guardrails
 Do not invent a new game concept or implement everything in one change. Core mechanics > visuals > expansions. Real-world principles, game abstractions where appropriate; no arbitrary named recipes. Avoid dashboard density, WASD, survival micromanagement, external AI or required backend. Do not turn every inspection into repeated tab clicks. Maintain player agency and provenance. Keep code/test documentation current. Use small reversible changes and test deterministic failure and success cases.

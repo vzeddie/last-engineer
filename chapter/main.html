@@ -3,7 +3,13 @@
     <div><small id="chapterTag">S/V MERIDIAN &nbsp; / &nbsp; 01 &nbsp; SPECIAL DELIVERY</small>
       <h1>The Last Engineer</h1></div>
     <div class="row">
-      <span id="clock"></span>
+      <button id="storesToggle" aria-haspopup="dialog" aria-controls="stores">
+        <span id="clock"><strong id="flightTime"></strong><span id="flightDetail"></span></span>
+        <svg viewBox="0 0 30 15" aria-hidden="true" shape-rendering="crispEdges">
+          <path class="tankLight" d="M5 1h2v3h2v3h2v6H9v2H3v-2H1V7h2V4h2z"/>
+          <path class="mealLight" d="M21 4V1h2v2h3V1h3v2h-3v2h-3v1h5v2h1v5h-2v2h-4v-1h-2v1h-4v-2h-1V8h1V6h5V4z"/>
+        </svg>
+      </button>
       <button id="notebook" aria-haspopup="dialog" aria-controls="log" title="Notebook">Notebook</button>
       <button id="prefs">Settings</button>
       <button id="reset">Restart</button>
@@ -20,6 +26,10 @@
     </div>
     <aside id="context" class="panel hidden"></aside>
   </div>
+  <dialog id="stores" aria-labelledby="storesTitle">
+    <form method="dialog" class="row spread"><h2 id="storesTitle">Galley stores</h2><button>Close</button></form>
+    <div id="storeContents"></div>
+  </dialog>
   <dialog id="log" aria-label="Engineering notebook">
     <form method="dialog"><button>Close</button></form>
     <section><h2>Engineering notebook</h2>

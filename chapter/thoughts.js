@@ -48,6 +48,7 @@ function liveLesson() {
 
 function explain(key) {
   const h=u.focus, c=s.covers[h], id=u.selected;
+  if(h==='coffee' && s.stores.water<M.supplies(s).cup) return 'Not enough clean water for a shot. I’d better check the purifier.';
   if(h==='coffee') return coffeeThought();
   if(key==='doors') return !M.powered(s) && !s.doorOpen ?
     'There goes my shortcut. I’ll have to go through Engineering and the Galley to get to bed.' : lessons.doors[1];
@@ -71,6 +72,11 @@ function explain(key) {
     if(id==='bed') return 'Half an hour with my eyes shut. I could spare that, couldn’t I?';
     if(s.room==='Workshop') return 'There’s the workbench. I can check a loose part against the catalog here, or give a motor a spin.';
     if(s.room==='Engineering' && s.time) return 'Back to the engine. My notes are in the notebook and anything I left on a tray should still be there.';
+    if(s.room==='Galley') {
+      const q=M.supplies(s);
+      if(!q.filtering) return q.water?'No trickle from the filters. Just the water in the tank now. I can check it at the clock.':'The tap’s coughing up air. I need that purifier running again.';
+      if(!q.cooling) return q.meals?'The fridge is quiet. Every minute it stays warm cuts into my food supply.':'Nothing left in there I’d eat. I’ll have to restock in port.';
+    }
     if(s.room==='Galley' || s.room==='Quarters') return 'What’s turning in here? I’ll have a look before I decide what I can do without.';
     return lessons[key][1];
   }
