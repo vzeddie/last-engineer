@@ -148,10 +148,15 @@ test('a fast, low-torque motor can fit yet stall. A different 4 mm drive can del
   assert.ok(v.s.running);
   v.doIt('voyage');
   assert.equal(v.s.credits,240);
+  assert.equal(v.s.stores.water,0);
+  assert.equal(M.supplies(v.s).meals,0);
   // The fridge donated its drive, so the crate starts warming the moment it is loaded.
   v.doIt('depart');
   assert.equal(v.s.cargo.warm,40);
   assert.match(v.doIt('start'),/torque/);
+  const warm=v.s.cargo.warm;
+  v.turn('engine','cover',0);
+  assert.equal(v.s.cargo.warm-warm,3); // One minute of work and both shortages.
 });
 
 test('door lead waits on a shared tray until packed or restored',()=>{
@@ -332,6 +337,8 @@ const closeAndStart=v=>{
 test('chapter two: the drive that got us here bogs down. Only current through the return lead reveals why',()=>{
   const v=deliverByFan();
   assert.equal(v.s.credits,240);
+  assert.equal(v.s.stores.water,M.supplies(v.s).capacity);
+  assert.equal(M.supplies(v.s).meals,3);
   v.doIt('buy',null,{item:'voltmeter'});
   assert.throws(()=>v.doIt('buy',null,{item:'voltmeter'}),/unavailable/);
   assert.match(v.doIt('depart'),/Forty minutes/);
@@ -619,4 +626,130 @@ test('different assembly faults produce different symptoms and keep hidden parts
     assert.equal(v.s.time,time+2);
     assert.equal(v.s.facts.length,0);
   }
+});
+
+test('warming survives a restart and a repair stops further spoilage without recovering lost food',()=>{
+  const v=voyage();
+  const supplies=()=>M.supplies(v.s);
+  v.travel('Galley');
+  v.turn('fridge','cover',0);
+  assert.equal(supplies().meals,3);
+  assert.equal(supplies().cooling,false);
+  v.travel('Quarters');
+  for(let i=0;i<3;i++) v.doIt('rest');
+  assert.equal(supplies().meals,2);
+  const saved=JSON.stringify(v.s);
+  const restored=M.resume(JSON.parse(saved));
+  assert.equal(JSON.stringify(restored),saved);
+  assert.equal(M.supplies(restored).meals,2);
+  v.travel('Galley');
+  v.turn('fridge','cover',0);
+  assert.equal(supplies().cooling,true);
+  const warm=v.s.stores.warm;
+  v.travel('Quarters');
+  v.doIt('rest');
+  assert.equal(v.s.stores.warm,warm);
+  assert.equal(supplies().meals,2);
+  assert.equal(supplies().water,supplies().capacity);
+});
+
+test('a purifier at the bench cannot refill the tank until it is installed back in the galley',()=>{
+  const v=voyage();
+  v.travel('Galley');
+  v.doIt('move','purifier',{id:'purifier'});
+  assert.equal(M.supplies(v.s).filtering,false);
+  v.travel('Quarters');
+  for(let i=0;i<5;i++) v.doIt('rest');
+  assert.equal(v.s.stores.water,0);
+  v.travel('Galley');
+  const empty=JSON.stringify(v.s);
+  assert.throws(()=>v.doIt('brew','coffee'),/water/i);
+  assert.throws(()=>v.doIt('return','purifier'));
+  assert.equal(JSON.stringify(v.s),empty);
+  v.travel('Workshop');
+  v.doIt('return','purifier');
+  assert.equal(v.s.room,'Galley');
+  assert.equal(M.supplies(v.s).filtering,true);
+  assert.equal(v.s.stores.water,0);
+  v.travel('Quarters');
+  v.doIt('rest');
+  v.travel('Galley');
+  const water=v.s.stores.water;
+  assert.ok(water>0 && water<M.supplies(v.s).capacity);
+  assert.match(v.doIt('brew','coffee'),/espresso/);
+  assert.ok(v.s.stores.water<water);
+});
+
+test('new stores migrate once, without charging old flight time or aging on invalid actions',()=>{
+  const old=structuredClone(M.fresh());
+  old.version=3;
+  delete old.stores;
+  old.time=850;
+  old.isolated.fridge=true;
+  old.isolated.purifier=true;
+  old.notes[0].text='Keep me';
+  const resumed=M.resume(old);
+  assert.equal(resumed.notes[0].text,'Keep me');
+  assert.equal(resumed.time,850);
+  assert.equal(M.supplies(resumed).meals,3);
+  assert.equal(M.supplies(resumed).water,M.supplies(resumed).capacity);
+  const before=JSON.stringify(resumed);
+  assert.throws(()=>M.execute(resumed,{type:'open',host:'pump'}));
+  assert.equal(JSON.stringify(resumed),before);
+  const after=M.execute(resumed,{type:'travel',room:'Workshop'}).state;
+  assert.equal(after.stores.warm,2);
+  assert.ok(after.stores.water<resumed.stores.water);
+});
+
+test('a dry tank and spoiled meals slow manual repairs, never travel or the ability to restore service',()=>{
+  const v=voyage();
+  v.travel('Galley');
+  for(const h of ['fridge','purifier']) v.open(h);
+  v.travel('Quarters');
+  for(let i=0;i<9;i++) v.doIt('rest');
+  const status=M.supplies(v.s);
+  assert.equal(status.delay,2);
+  assert.equal(status.meals,0);
+  assert.equal(status.water,0);
+  const time=v.s.time;
+  v.travel('Galley');
+  assert.equal(v.s.time-time,2);
+  const before=v.s.time;
+  v.doIt('close','purifier');
+  assert.equal(v.s.time-before,3);
+  v.turnAll('purifier','cover');
+  v.doIt('isolate','purifier');
+  assert.equal(M.supplies(v.s).filtering,true);
+  v.travel('Quarters');
+  assert.equal(M.supplies(v.s).delay,1);
+  assert.throws(()=>v.doIt('resupply'),/port/);
+});
+
+test('dock time pauses depletion, restocking is deliberate and the departure uses flight stores',()=>{
+  const v=deliverByFan();
+  v.travel('Galley');
+  v.doIt('isolate','fridge');
+  v.doIt('isolate','purifier');
+  v.doIt('brew','coffee');
+  const afterCoffee=v.s.stores.water;
+  assert.ok(afterCoffee<M.supplies(v.s).capacity);
+  v.travel('Quarters');
+  v.doIt('rest');
+  assert.equal(v.s.stores.water,afterCoffee);
+  assert.equal(v.s.stores.warm,0);
+  v.doIt('resupply');
+  assert.equal(v.s.stores.water,M.supplies(v.s).capacity);
+  v.doIt('depart');
+  assert.equal(v.s.stores.warm,40);
+  assert.equal(v.s.cargo.warm,40);
+  assert.equal(M.supplies(v.s).dryIn,110);
+});
+
+test('a brew can use the last clean water without going negative',()=>{
+  const v=voyage();
+  v.travel('Galley');
+  v.doIt('isolate','purifier');
+  v.s.stores.water=M.supplies(v.s).cup;
+  v.doIt('brew','coffee');
+  assert.equal(v.s.stores.water,0);
 });

@@ -273,8 +273,11 @@ test('touch voyage with a collar, early release, sound settings and keyboard tig
   await act('isolate');
   await act('start');
   assert.equal((await state()).running,true);
+  assert.match(await p.innerText('#milestone'),/tank empty.*meal/);
   await act('voyage');
   assert.equal((await state()).credits,240);
+  assert.equal((await state()).stores.water,0);
+  assert.match(await p.innerText('#cue'),/last meal spoiled/);
   assert.equal(await p.evaluate(()=>window.strikes),mutedAt);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 });
@@ -829,4 +832,49 @@ test('the cabin rotor turns only with power and motion enabled',async t=>{
   await act('isolate');
   await act('back');
   assert.equal(await samples(),1);
+});
+
+test('galley stores warn before rest, survive reload and recover after returning the purifier',async t=>{
+  const {p,click,act,state}=await open(t,true);
+  await click('[data-room=Galley]');
+  await click('[data-obj=fridge]');
+  await act('isolate');
+  await act('back');
+  await click('[data-obj=purifier]');
+  await act('move');
+  await click('[data-room=Quarters]');
+  await click('[data-obj=bed]');
+  for(let n=0;n<2;n++) await act('rest');
+  assert.match(await p.innerText('#context'),/meal/i);
+  await act('rest');
+  assert.match(await p.innerText('#cue'),/spoil/i);
+  await act('dismiss');
+  const saved=await state();
+  await p.reload();
+  await click('#storesToggle');
+  assert.match(await p.innerText('#stores'),/2 of 3/);
+  assert.match(await p.innerText('#stores'),/Workshop/);
+  assert.equal((await state()).time,saved.time);
+  assert.ok(await p.locator('#stores').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await p.keyboard.press('Escape');
+  await click('[data-room=Workshop]');
+  await click('[data-obj=purifier]');
+  await act('return');
+  assert.equal((await state()).room,'Galley');
+  await click('#storesToggle');
+  assert.match(await p.innerText('#stores'),/Refilling/);
+});
+
+test('the dock can replenish a depleted voyage without rebooting its appliances',async t=>{
+  const {p,click,state}=await open(t);
+  const save=JSON.parse(dockedSave());
+  save.stores={water:0,warm:270};
+  save.isolated.fridge=true;
+  await p.evaluate(data=>localStorage.setItem('meridian.hands.v1',JSON.stringify(data)),save);
+  await p.reload();
+  await click('#storesToggle');
+  await click('#stores [data-action=resupply]');
+  assert.equal((await state()).stores.warm,0);
+  assert.ok((await state()).stores.water>0);
+  assert.equal((await state()).isolated.fridge,true);
 });

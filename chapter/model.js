@@ -35,6 +35,7 @@ function createChapter(base,profiles) {
   // Mirrors the reference solver's copper and fixture tables so meter readings agree with it.
   const ohmsPerMetre={16:.01317,18:.02095,22:.05296}, leadAmps={16:10,18:7,22:3};
   const leadOhms=(s,id)=>ohmsPerMetre[D[id].gauge]*D[id].length+(s.parts[id].ohms||0);
+  const stores=createStores(donorOffline);
   const prices={voltmeter:80,flat:30};
   const points={'from:plus':'bus +','from:minus':'bus −','to:plus':'motor +','to:minus':'motor −'};
   // Chapter Two: the fault strikes 40 min out, 200 min of flight remain after a restart,
@@ -112,14 +113,20 @@ function createChapter(base,profiles) {
     s.isolated={};
     s.sound=true;
     s.trips={};
-    s.version=3;
+    s.version=4;
+    s.stores=stores.fresh();
     return service.modules.initialize(s);
   }
   function resume(s) {
-    if(s?.version===3) return s;
+    if(s?.version===4) return s;
+    if(s?.version===3) {
+      s.stores=stores.fresh();
+      s.version=4;
+      return s;
+    }
     if(s?.version===2) {
       s.version=3;
-      return service.modules.initialize(s);
+      return resume(service.modules.initialize(s));
     }
     if(s?.version!==1) return fresh();
     s.trips={};
@@ -212,6 +219,20 @@ function createChapter(base,profiles) {
       if(a.operation!=='salvage') return result;
       lead.loc=trays('door');
       return 'Lead on the door tray. The door stays '+(s.doorOpen?'open.':'closed.');
+    }
+    if(type==='return') {
+      requireThat(['fridge','purifier','fan'].includes(host) && s.room==='Workshop' &&
+        s.parts[host].loc==='Workshop','I need the appliance here in the Workshop.');
+      const room=D[host].room;
+      base.act(s,{type:'travel',room});
+      s.parts[host].loc=room;
+      s.time+=8;
+      return D[host].name+' back in '+room+(donorOffline(s,host)?' · still offline.':' · running.');
+    }
+    if(type==='resupply') {
+      requireThat(s.docked,'I need to be in port for fresh supplies.');
+      s.stores=stores.fresh();
+      return 'Fresh meals aboard. The tank is full.';
     }
     if(type==='buy') {
       const item=a.item||'voltmeter';
@@ -374,6 +395,7 @@ function createChapter(base,profiles) {
     if(type==='brew' && host==='coffee') {
       requireThat(service.secured(s,host),'Seat the cover and tighten both screws first.');
       requireThat(live,'The brewer has no power.');
+      requireThat(s.stores.water>=stores.cup,'Not enough clean water. I need '+stores.cup+' ml for a shot.');
       return brew(s,service.modules);
     }
     requireThat(c.open && (profile.ports || profile.seats),'The assembly is behind a cover.');
@@ -404,10 +426,11 @@ function createChapter(base,profiles) {
   function execute(state,action) {
     const next=structuredClone(state);
     const message=apply(next,action);
+    const delay=stores.advance(state,next,action);
     // Seed stock warms for every minute of flight the refrigerator spends offline.
     if(next.cargo && !state.docked && donorOffline(state,'fridge')) next.cargo.warm+=next.time-state.time;
-    return {state:next,message};
+    return {state:next,message,delay};
   }
   return {...base,service:{restraints,sockets,canTurn,seatFor:service.modules.seatFor,occupant:service.modules.occupant},fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
-    evaluate,facts,reading,points,prices,leg};
+    evaluate,facts,reading,points,prices,leg,supplies:stores.supplies};
 }

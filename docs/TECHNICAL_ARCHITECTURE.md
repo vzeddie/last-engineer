@@ -25,7 +25,7 @@ Renderer sees state but does not own it. Room, avatar, interactable, appliance c
 
 ## Prototype debt
 
-The built site still draws its catalog and DC solver from the v0.6 inline script. Catalog IDs double as instance IDs. Individual screw states in the hands-on layer feed the solver's legacy count. The pump and donor functions still have host-specific checks, and the evidence records are largely display strings. Save migration handles the current revision but is coupled to the scenario. Room connectivity is modeled, while comfort and resource effects remain descriptive. Use the existing behavior tests when extracting reusable rules.
+The built site still draws its catalog and DC solver from the v0.6 inline script. Catalog IDs double as instance IDs. Individual screw states in the hands-on layer feed the solver's legacy count. The pump and donor functions still have host-specific checks, and the evidence records are largely display strings. Save migration handles the current revision but is coupled to the scenario. Doors affect routes. Refrigeration and filtration affect stores. Thermal comfort remains future work. Use the existing behavior tests when extracting reusable rules.
 
 
 ## Hands-on chapter on Pages
@@ -58,9 +58,16 @@ The playable engine housing and four drive bays use [chapter/service.js](../chap
 
 - Each named seat accepts a part kind. The first version requires a unique kind per seat in a housing. The installed part is looked up from current locations. The catalog parent tracks provenance. A bridge declares which seats it joins. It holds both until lifted and requires both fittings to be present when reinstalled.
 - Each captive clip or plug names its seat. A latch action changes one boolean. The seated fuse has integral spring contacts. Taking the fuse releases them together. Operating a plug live commits the change and trips this machine's breaker. The plug is a captive connector, so it cannot be used as a loose wire in another drive.
-- The brew switch requires power and a secured cover. A failed cycle costs one simulated minute and reports the first observable symptom. A working cycle costs three minutes. The current abstraction models continuity, retention and a complete water path. It has no pressure, water consumption, thermal damage, fatigue bonuses or coffee inventory. The voltmeter only works on exposed drive contacts.
-- Payload version 3 retains the `meridian.hands.v1` key. Version 1 first receives the earlier rating corrections. Version 2 then gains the housing, cover, four items and captive latch states. Existing locations and notes survive. Current saves resume without rebuilding any removed parts.
+- The brew switch requires power and a secured cover. A failed cycle costs one simulated minute and reports the first observable symptom. A working cycle costs three minutes and 60 ml from the tank. The switch rejects a cycle below 60 ml. A failed diagnostic draws no water beyond normal flight consumption. The current abstraction models continuity, retention and a complete water path. It has no pressure, thermal damage, fatigue bonuses or coffee inventory. The voltmeter only works on exposed drive contacts.
+- Payload version 4 retains the `meridian.hands.v1` key. Version 1 first receives the earlier rating corrections. Version 2 then gains the housing, cover, four items and captive latch states. Version 3 gains full stores once, without retroactive charges for past flight time. Existing locations and notes survive. Current saves resume without rebuilding any removed parts.
 - The model tests cover the retrofit, rejected commands, live trips, bridge dependencies and distinct fault symptoms. Chromium tests strip and rebuild the brewer, including a reload while empty, on touch and desktop. Actual device ergonomics still need playtesting.
+
+### Galley stores
+
+- `chapter/stores.js` persists integer `stores.water` in ml and cumulative `stores.warm` in flight minutes. It reads actual service through `donorOffline`. Isolation, a tripped breaker, a loose cover, a missing connection or moving a machine out of its room can interrupt service. The `return` command uses the existing route and adds eight minutes for handling.
+- On a successful command, `execute` applies the elapsed minutes using service at the start of the action. Finishing a repair restores service for the next action. The 600 ml tank drains at 4 ml per minute without filtration and gains a net 8 ml per minute with it. Three meals spoil at 90, 180 and 270 cumulative minutes without cooling. The seed crate has its own timer and payout rules.
+- Each exhausted supply adds one minute to each manual repair step in flight, including loosening or seating hardware, handling attachments and cleaning a contact. These minutes also count toward crate warming. Travel and diagnosis keep their normal costs. Docking pauses depletion, refill and repair penalties. Brewing still draws water. Optional free `resupply` resets stores only. The departure leg counts as flight.
+- `chapter/stores-view.js` reads `supplies` for the clock, warnings and illustrated dialog. Forecasts run the same rest, voyage or departure command on a copy. No wall-clock timer advances stores. Tests cover both donor routes, repair and return, stock limits, reload, old saves, forecasts and dock recovery in the model and Chromium. Balance and reachability on physical phones need playtesting.
 
 ### Deck camera and discovery
 

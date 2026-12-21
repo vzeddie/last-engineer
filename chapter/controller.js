@@ -22,6 +22,7 @@ function say(message) {u.cue=message;}
 function command(action) {
   try {
     const result=M.execute(s,action);
+    u.stockNotice=storeNotice(s,result.state,result.delay);
     s=result.state;
     say(result.message);
     return true;
@@ -51,7 +52,7 @@ function perform(a) {
   else sound(a.type==='lift'?'drop':'snap');
   const started=a.type==='start' && s.running;
   if(started) sound('spinup');
-  if(a.type==='move' || started) u.focus=u.selected=null;
+  if(a.type==='move' || a.type==='return' || started) u.focus=u.selected=null;
   const update=()=>{
     render();
     if(tripped) {
@@ -107,6 +108,7 @@ function enter(id) {
   u.selected=id;
   u.mode='menu';
   u.held=null;
+  u.stockNotice='';
   say('');
   render();
 }
@@ -125,12 +127,20 @@ function serviceScene() {
     'class="pulse" title="Protected test under pump load"'+(tripped?' disabled':''));
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
-  if(['fridge','purifier','fan'].includes(host) && s.room!=='Workshop') tools.innerHTML+=B('Move to workshop','move');
+  if(['fridge','purifier','fan'].includes(host)) tools.innerHTML+=s.room==='Workshop'?
+    B('Return to '+D[host].room,'return'):B('Move to workshop','move');
   const body=host==='coffee'?brewerView():!c.open?hatch(host):host==='engine'?engineInterior():drive(host);
   $('scene').innerHTML=`<div id="plate" class="plate ${host}" data-bus="${power}" data-running="${s.running}">${body}</div>`;
   if(!u.cue) {
     if(tripped) say(s.trips[M.sourceOf(host)]+' Breaker tripped.');
-    else if(host==='coffee') say(c.open?'Select a part to trace its attachments.':'Brew · 3 min. Two chassis screws hold the front.');
+    else if(host==='coffee') say(c.open?'Select a part to trace its attachments.':'Brew · 3 min · '+M.supplies(s).cup+' ml. Two chassis screws hold the front.');
+    else if(host==='purifier' || host==='fridge') {
+      const q=M.supplies(s);
+      const clue=host==='purifier'?
+        (q.water?'Tank · '+q.water+' ml. '+duration(q.dryIn)+' without filtration.':'Tank empty.'):
+        (q.meals?mealCount(q.meals)+'. '+duration(q.spoilIn)+' without cooling before one spoils.':'No fresh meals left.');
+      say(clue+' '+(power==='live'?'Live bus · Exposed contacts can arc.':'Power isolated.'));
+    }
     else if(power==='live') say('Live bus · Exposed contacts can arc.');
     else if(!c.open) say('Select the screwdriver and hold a screw to turn it.');
     else if(host==='engine') say('Inspect a module to see its condition.');
@@ -170,7 +180,7 @@ function context() {
   if(!id) {el.classList.add('hidden');return;}
   const part=s.parts[id];
   let actions='';
-  if(id==='bed') actions=B('Rest · 30 min','rest')+B('Back','dismiss');
+  if(id==='bed') actions=B('Rest · 30 min','rest')+B('Back','dismiss')+(s.docked?'':forecast('rest'));
   if(u.focus==='engine' && id==='pump') actions=B('Open service view','pump','class="primary"');
   if(part.loc==='bench tray') actions=B('Pack in pouch','pack:'+id);
   el.innerHTML=actions+sketch(id)+sheet(id,true);
@@ -187,7 +197,9 @@ function dock() {
     B('Buy '+toolNames[item].toLowerCase()+' · '+cost+' cr','buy:'+item,s.credits<cost?'disabled':'')).join(' ');
   const contract=s.chapter?'':'<span>Halden contract: frozen seed stock, carried in the galley fridge. '+
     (M.donorOffline(s,'fridge')?'<b>The fridge is offline.</b>':'Fridge running.')+'</span>'+B('Take contract · depart','depart','class="primary"');
-  return '<strong>'+(s.chapter===2?'Seed stock delivered':'Cargo delivered')+' · '+s.credits+' cr</strong> '+shop+contract;
+  const q=M.supplies(s);
+  const refill=q.water<q.capacity || s.stores.warm?B('Restock · free','resupply'):'';
+  return '<strong>'+(s.chapter===2?'Seed stock delivered':'Cargo delivered')+' · '+s.credits+' cr</strong> '+refill+shop+contract+(s.chapter?'':forecast('depart'));
 }
 // The meter's two probes clip onto bus sockets or seated plugs. The second probe takes a reading.
 function probeAt(point) {
@@ -207,10 +219,10 @@ function render() {
   document.querySelector('main').classList.toggle('folded',!!host && !!u.folded);
   if(host) $('nav').innerHTML+=B(u.folded?'Show sheet':'Hide sheet','sheet','aria-expanded="'+!u.folded+'"');
   $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
-  const crate=s.cargo && !s.docked?' · Crate '+(s.cargo.warm?'warming '+Math.min(s.cargo.warm,M.leg.budget)+'/'+M.leg.budget+' min':'cold'):'';
-  $('clock').textContent=s.docked?'Docked · '+s.credits+' cr':String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(s.time%60).padStart(2,'0')+crate;
+  storeClock();
   $('tools').replaceChildren();
-  if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"');
+  if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"')+
+    forecast('voyage');
   else $('milestone').replaceChildren();
   scene(deckArt);
   storage();
@@ -219,6 +231,12 @@ function render() {
   context();
   refreshGuide();
   feedback(u.cue);
+  if(u.stockNotice) {
+    const line=document.createElement('span');
+    line.className='provision';
+    line.textContent=u.stockNotice;
+    $('cue').append(line);
+  }
   if(s.lastFailure===u.cue) $('cue').classList.add('blocked');
   if(u.held) {
     const {id,end}=u.held;
@@ -253,6 +271,10 @@ function run(action) {
     case 'lab': return benchAction(value);
     case 'assess': return perform({type,id:u.fixture});
     case 'move': return perform({type,id:host});
+    case 'return': return perform({type,host});
+    case 'resupply':
+      if($('stores').open) $('stores').close();
+      return perform({type});
     case 'buy': return perform({type,item:value});
     case 'depart': return perform({type});
     case 'clean': return perform({type,host:'bench',id:u.fixture});

@@ -23,9 +23,18 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 - Tap an exposed motor to see which plugs, screws and shaft adapter still hold it. Amber outlines mark those connections. Once it’s free, tap the motor and choose the local tray or pouch.
 - Pull a plug away or tap it to disconnect. Drag a free end to a socket or tap the plug and then the socket. Drop the last plug in the pouch to take the wire. A loose end can also be selected, then packed by tapping the pouch.
 - Lift a freed part straight into the pouch or leave it beside the machine on the tray. Drag it or select it and then tap the destination. Use the bench fixture to measure, identify and test parts. Pin a sheet for comparison. Read the stamped bore sizes on shaft adapters. **Test pulse** exercises the open pump under load before reassembly and records the result in the notebook.
-- In the **Galley**, try the coffee machine's orange switch. A cup costs three flight minutes. Hold the two large chassis screws with the Phillips selected and lift the front. Tap the plugs and spring clips to toggle them. The hose connects both assemblies. If a part won’t move, select it to see what still holds it. Try a brew after reassembly and listen to what the engineer notices.
+- In the **Galley**, try the coffee machine's orange switch. A cup takes three minutes and uses 60 ml of clean water. Hold the two large chassis screws with the Phillips selected and lift the front. Tap the plugs and spring clips to toggle them. The hose connects both assemblies. If a part won’t move, select it to see what still holds it. Try a brew after reassembly and listen to what the engineer notices.
 - After delivery, buy a **Voltmeter** or **Flathead** and take the Halden contract. With the meter selected, tap two sockets or plugs to read between them. Leave the probes on and press **Test pulse** for a reading under load.
 - Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**.
+
+### Galley stores
+
+Tap the **flight clock** to check the tank and fridge. The droplet and apple turn amber when a service stops or a meal spoils, then red when that supply runs out. Check the forecast before resting, continuing a voyage or taking a contract. Only time spent on actions in flight counts toward depletion. Reading, closing the game and spending time in port are safe.
+
+- Without cooling, one of your three meals spoils every 90 minutes. Repairing the fridge pauses the countdown. Spoiled meals stay spoiled.
+- A full 600 ml tank lasts 2½ hours without filtration if you skip coffee. Repairing the purifier refills it over the next 75 flight minutes. The brewer needs at least 60 ml for a shot.
+- Each empty supply adds one minute per hands-on repair step. You can still finish the job and fly home.
+- Return equipment from the Workshop, secure its hardware and restore power to get it working again. In port, choose **Restock** to replace food and water for free. Check the appliances before leaving. Restocking leaves them as you found them.
 
 ### Try the shortcut
 
