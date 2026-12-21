@@ -26,8 +26,14 @@
     </div>
     <aside id="context" class="panel hidden"></aside>
   </div>
+  <dialog id="port" aria-labelledby="portTitle">
+    <form class="row spread" method="dialog"><h2 id="portTitle">Port authority</h2><b id="portBalance"></b><button value="close">Close</button></form>
+    <div id="portTabs"></div>
+    <p id="portNote" role="status"></p>
+    <div id="portList"></div>
+  </dialog>
   <dialog id="stores" aria-labelledby="storesTitle">
-    <form method="dialog" class="row spread"><h2 id="storesTitle">Galley stores</h2><button>Close</button></form>
+    <form method="dialog" class="row spread"><h2 id="storesTitle">Life aboard</h2><button>Close</button></form>
     <div id="storeContents"></div>
   </dialog>
   <dialog id="log" aria-label="Engineering notebook">

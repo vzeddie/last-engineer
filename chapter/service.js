@@ -15,6 +15,7 @@ function shipAssemblies() {
     engine:{cover:screws(4)},
     pump:drive({source:'engine'}),
     fan:drive(),
+    freezer:drive(),
     purifier:drive(),
     fridge:drive({cover:screws(4),shaft:4})
   };

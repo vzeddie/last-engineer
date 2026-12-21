@@ -191,16 +191,6 @@ function context() {
     save();
   };
 }
-const toolNames={voltmeter:'Portable voltmeter',flat:'Flathead screwdriver'};
-function dock() {
-  const shop=Object.entries(M.prices).map(([item,cost])=>s.tools.includes(item)?'<span>'+toolNames[item]+' ✓</span>':
-    B('Buy '+toolNames[item].toLowerCase()+' · '+cost+' cr','buy:'+item,s.credits<cost?'disabled':'')).join(' ');
-  const contract=s.chapter?'':'<span>Halden contract: frozen seed stock, carried in the galley fridge. '+
-    (M.donorOffline(s,'fridge')?'<b>The fridge is offline.</b>':'Fridge running.')+'</span>'+B('Take contract · depart','depart','class="primary"');
-  const q=M.supplies(s);
-  const refill=q.water<q.capacity || s.stores.warm?B('Restock · free','resupply'):'';
-  return '<strong>'+(s.chapter===2?'Seed stock delivered':'Cargo delivered')+' · '+s.credits+' cr</strong> '+refill+shop+contract+(s.chapter?'':forecast('depart'));
-}
 // The meter's two probes clip onto bus sockets or seated plugs. The second probe takes a reading.
 function probeAt(point) {
   const probes=(s.probes||[]).length===1?[...s.probes]:[];
@@ -218,7 +208,7 @@ function render() {
     M.rooms.map(r=>`<button data-room="${r}" class="${s.room===r?'active':''}">${r}</button>`).join('');
   document.querySelector('main').classList.toggle('folded',!!host && !!u.folded);
   if(host) $('nav').innerHTML+=B(u.folded?'Show sheet':'Hide sheet','sheet','aria-expanded="'+!u.folded+'"');
-  $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
+  $('chapterTag').innerHTML='S/V MERIDIAN &nbsp; / &nbsp; '+(s.cargo && s.cargo.job!=='seed'?M.manifest(s).port.toUpperCase():s.chapter===2?'02 &nbsp; COLD CHAIN':'01 &nbsp; SPECIAL DELIVERY');
   storeClock();
   $('tools').replaceChildren();
   if(!host && (s.running || s.docked)) $('milestone').innerHTML=s.docked?dock():B('Continue voyage','voyage','class="primary"')+
@@ -275,8 +265,13 @@ function run(action) {
     case 'resupply':
       if($('stores').open) $('stores').close();
       return perform({type});
-    case 'buy': return perform({type,item:value});
-    case 'depart': return perform({type});
+    case 'port': return portBoard(value);
+    case 'buy':
+      if(perform({type,item:value})) portBoard('shop',u.cue);
+      return;
+    case 'depart':
+      if(perform({type,job:value})) $('port').close();
+      return;
     case 'clean': return perform({type,host:'bench',id:u.fixture});
     case 'latch': {
       if(!perform({type,host,key:value})) return;

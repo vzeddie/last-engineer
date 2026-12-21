@@ -27,7 +27,7 @@ function liveLesson() {
   const host=u.focus;
   if(host==='coffee') return s.covers.coffee.open?'detach':'open';
   if(u.mode==='door') return 'doors';
-  if(s.docked) return s.chapter===2?'finish':'coldchain';
+  if(s.docked && !host) return s.chapter===2?'finish':'coldchain';
   if(s.running && !host) return 'finish';
   if(!host) return s.room==='Engineering'?'start':'travel';
   if(host==='bench') return 'bench';
@@ -52,23 +52,35 @@ function explain(key) {
   if(h==='coffee') return coffeeThought();
   if(key==='doors') return !M.powered(s) && !s.doorOpen ?
     'There goes my shortcut. I’ll have to go through Engineering and the Galley to get to bed.' : lessons.doors[1];
-  if(s.docked && s.chapter===2) return s.cargo.warm<=M.leg.budget?
-    'Seed stock, still frozen. Somewhere on Halden a hydroponics bay gets its spring. I think I’ve earned a nap.':
-    'The crate went soft. They were kind about it, but now I know what that fridge was worth. Next time I’ll think harder about what I borrow.';
-  if(s.docked) {
+  const cargo=M.manifest(s);
+  if(!h && s.docked && s.room==='Workshop' && M.port.owned(s,'freezer')) return M.donorOffline(s,'freezer')?
+    'The freezer by the shelves is quiet. The clinic won’t load medicines until I get it cold again.':
+    'There’s frost on the rim of that new freezer. I can take the clinic run now.';
+  if(!h && cargo && s.docked) {
+    if(cargo.good<cargo.units) return 'They only paid me for the crates that made it. I should check the cooling gear before I take another job.';
+    return cargo.job==='seed'?'Seed stock, still frozen. Somewhere on Halden a hydroponics bay gets its spring. What else is on the board?':
+      'Every crate accounted for. I could put some of that money back into the ship.';
+  }
+  if(!h && cargo && cargo.job!=='seed' && s.running) {
+    if(cargo.service && !cargo.cold && cargo.good) return 'The '+cargo.service+' is quiet. Another '+cargo.nextLoss+' minutes warm and I lose a crate. I should look at it before I fly on.';
+    return 'Bound for '+cargo.port+'. I can check the manifest at the clock before I settle in for the rest of the run.';
+  }
+  if(s.docked && !h) {
+    if(s.room==='Quarters' && M.donorOffline(s,'fan')) return 'It’s cool in port, but I remember what it was like out there with no fan. Maybe the outfitter has a motor I can use.';
     if(M.donorOffline(s,'fridge')) return 'Halden has a seed-stock run. It rides in the galley fridge, and right now that fridge isn’t cooling. The crate only holds for an hour and a half. I could get the fridge going before I sign.';
     if(!s.tools.includes('voltmeter')) return 'Paid in full. I’ve been eyeing that voltmeter for weeks. A flathead would be handy too. Then there’s Halden’s seed-stock run.';
     return 'New voltmeter in my kit. Next time I won’t have to guess quite so much. Halden’s seed-stock run is waiting when I am.';
   }
-  if(s.chapter===2 && !h && !s.running) {
-    const left=M.leg.budget-s.cargo.warm;
-    if(M.donorOffline(s,'fridge') && left>0) return 'The fridge isn’t cooling. The crate has about '+left+' minutes of cold left in it.';
+  if(cargo?.job==='seed' && !h && !s.running) {
+    const left=cargo.nextLoss;
+    if(M.donorOffline(s,'fridge') && left>0) return 'The fridge isn’t cooling. Another '+left+' minutes and I lose a crate.';
     if(s.room==='Engineering' && !s.covers.engine.open && /torque/.test(s.lastFailure||''))
       return 'Same motor that got us to Halden, and now it bogs down like the purifier motor did. Did it wear out overnight, or is something starving it? I’d like a way to tell those apart before I start borrowing parts.';
   }
   if(s.running && h==='engine') return 'If I back out a screw while she’s running, the panel interlock will kill propulsion. Best stop her first.';
   if(s.running && !h) return lessons.finish[1];
   if(!h) {
+    if(s.room==='Quarters' && !M.supplies(s).fan) return 'It’s stuffy in here. If I leave that fan out, I’ll need a breather between every job.';
     if(id==='bed') return 'Half an hour with my eyes shut. I could spare that, couldn’t I?';
     if(s.room==='Workshop') return 'There’s the workbench. I can check a loose part against the catalog here, or give a motor a spin.';
     if(s.room==='Engineering' && s.time) return 'Back to the engine. My notes are in the notebook and anything I left on a tray should still be there.';
@@ -81,6 +93,8 @@ function explain(key) {
     return lessons[key][1];
   }
   const power=M.powerState(s,h);
+  if(cargo?.service===h && !s.docked && power==='tripped') return 'The compressor cut out. Six minutes for the breaker to cool, then I can reconnect it. Every warm minute counts.';
+  if(cargo?.service===h && !s.docked && power==='isolated' && !c.open && c.screws.every(Boolean)) return 'Breaker’s clear. The cargo is still warming. I need to reconnect the power.';
   if(power==='tripped') return s.trips[M.sourceOf(h)]+' Well, that got my attention. I can keep working while it’s dead. Six minutes to cool and reset the breaker.';
   if(u.held?.end) return 'I can trace this one back to the bus. If I want the whole lead, I’ll grab it by this end and put it in my pouch.';
   if(h==='bench') {
@@ -121,8 +135,8 @@ function explain(key) {
     if(v<11) return 'The motor sees less than the bus puts out. Something between the two is eating the difference.';
     return 'Close to full voltage at the motor under load. If it still bogs down, the problem isn’t what it’s being fed.';
   }
-  if(u.held?.id==='collar' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
-  if(u.held?.id==='collar' && M.motorAt(s,h) && c.open && !s.coupling[h]) return h==='purifier'?'The adapter goes over the shaft on the filter side.':h==='fridge'?'The shaft sticks out toward the coils. I’ll try the collar there.':'I’ll try the collar over the shaft sticking out on the right.';
+  if(D[u.held?.id]?.kind==='coupler' && power==='live' && M.complete(s,h)) return 'The shaft guard will trip if I move the adapter with that motor live. I’ll isolate it first.';
+  if(D[u.held?.id]?.kind==='coupler' && M.motorAt(s,h) && c.open && !s.coupling[h]) return h==='purifier'?'The adapter goes over the shaft on the filter side.':h==='fridge'?'The shaft sticks out toward the coils. I’ll try the collar there.':'I’ll try the collar over the shaft sticking out on the right.';
   if(u.held && s.parts[u.held.id].loc===h && D[id].kind==='coupler') return 'Two different bores. Four millimetres on one end and five on the other. That little brass adapter might be worth more to me than the motor.';
   if(u.held && s.parts[u.held.id].loc===M.trays(h)) return 'I’ll tap the pouch to pack this, or leave it right here. I can come back for it later.';
   if(u.held && s.parts[u.held.id].loc==='pouch') return 'I can drop this on the tray or tap the spot it belongs in.';
@@ -184,6 +198,7 @@ function explain(key) {
     const attached=held.filter(part=>part.kind==='plug');
     if(attached.length===1) return 'One plug left on the motor. I’ll leave the far end where it is.';
     if(attached.length && h==='purifier') return 'Those leads run from the brass posts to the motor. I’ll pull the motor ends, negative first.';
+    if(attached.length && h==='freezer') return 'These leads run in from the left. No compressor, no frozen cargo. Do I really need this motor?';
     if(attached.length && h==='fridge') return 'The motor plugs are just left of that cream terminal block. Negative first, then positive.';
     if(attached.length) return 'The motor plugs are on the right. Negative off first, then positive. I’ll tug them free or tap them out. The other ends can stay put.';
     if(held.some(part=>part.kind==='screw')) return 'Leads clear. I can see where the mounting screws hold the motor down.';

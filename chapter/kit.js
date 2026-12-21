@@ -33,6 +33,7 @@ function sketch(id) {
   const d=D[id];
   if(d.detail||d.kind==='motor'||d.kind==='wire'||d.kind==='coupler')
     return '<div class="sketch">'+partArt(id)+'</div>';
+  if(id==='freezer') return '<img class="sketch" src="'+freezerImage.src+'" alt="">';
   const obj=deckArt.objects[id];
   if(!obj || !deckArt.devices) return '';
   if(!sketchCache.has(id)) {

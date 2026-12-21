@@ -3,7 +3,7 @@
 const at=(x,y,w,h)=>`left:${x/7.2}%;top:${y/3.8}%;width:${w/7.2}%;height:${h/3.8}%`;
 const plate=(body)=>`<svg preserveAspectRatio="none" class="art" viewBox="0 0 720 380" aria-hidden="true">${body}</svg>`;
 function motorArt(id) {
-  return `<span class="partArt motorSprite ${id}" data-rating="${D[id].v} V" aria-hidden="true"></span>`;
+  return `<span class="partArt motorSprite ${D[id].sprite||id}" data-rating="${D[id].v} V" aria-hidden="true"></span>`;
 }
 
 function partArt(id) {
@@ -31,6 +31,7 @@ function screw(group,i,x,y,tight) {
 // chassis so opening it leaves the hoses, feet and fault lamp in place.
 const serviceCovers={
   coffee:{points:[[54,83],[666,83]],bounds:[408,203,353,209],label:'Lift front'},
+  freezer:{points:[[170,115],[636,254]],bounds:[404,188,370,205],label:'Lift compressor shield'},
   fan:{points:[[166,187],[550,187]],bounds:[358,187,293,223],label:'Lift guard'},
   purifier:{points:[[356,90],[661,288]],bounds:[509,188,210,228],label:'Lift pump lid'},
   engine:{points:[[62,105],[661,275],[660,105],[62,275]],bounds:[360,190,490,163]},
@@ -95,6 +96,11 @@ function cable(id,e,slot) {
 // Supply and motor contacts use [x, positiveY, negativeY]. Parking gives
 // dangling wires two columns and two rows away from the fixed controls.
 const driveLayouts={
+  freezer:{
+    body:[442,191,230,162],empty:[440,191,164,145],feet:[[400,118],[460,266]],
+    shaft:[551,191,65,70],adapter:[551,191,78,66],
+    supply:[228,151,233],contacts:[338,151,233],bend:20,parking:[201,308,78,310]
+  },
   pump:{
     body:[353,178,320,227],empty:[355,178,223,165],feet:[[356,83],[356,271]],
     shaft:[511,177,62,68],adapter:[511,177,74,67],

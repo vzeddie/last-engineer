@@ -8,6 +8,8 @@ function createChapter(base,profiles) {
   Object.assign(D.water,{torque:.08});
   Object.assign(D.cold,{shaft:4,rpm:4200,a:8.5,torque:.36});
   D.collar.name='4 ↔ 5 mm shaft adapter';
+  const catalog=dockCatalog(D);
+  Object.assign(D,catalog);
   function powerState(s,host) {
     const source=sourceOf(host);
     return s.trips[source]?'tripped':s.isolated[source]?'isolated':'live';
@@ -36,11 +38,8 @@ function createChapter(base,profiles) {
   const ohmsPerMetre={16:.01317,18:.02095,22:.05296}, leadAmps={16:10,18:7,22:3};
   const leadOhms=(s,id)=>ohmsPerMetre[D[id].gauge]*D[id].length+(s.parts[id].ohms||0);
   const stores=createStores(donorOffline);
-  const prices={voltmeter:80,flat:30};
+  const port=createPort(D,donorOffline,stores,evaluate,powerState);
   const points={'from:plus':'bus +','from:minus':'bus −','to:plus':'motor +','to:minus':'motor −'};
-  // Chapter Two: the fault strikes 40 min out, 200 min of flight remain after a restart,
-  // and the crate tolerates 90 min without refrigeration. Playtest tuning.
-  const leg={fault:40,rest:200,budget:90,pay:300,thawed:120};
   const circuit=(s,host)=>Object.entries(s.edges).filter(([,e])=>e.host===host && e.to && e.from && e.terminal);
   // The reference solver plus per-instance contact resistance on the pump leads.
   function evaluate(s) {
@@ -113,16 +112,27 @@ function createChapter(base,profiles) {
     s.isolated={};
     s.sound=true;
     s.trips={};
-    s.version=4;
+    s.version=5;
+    s.climate=stores.cabin();
     s.stores=stores.fresh();
     return service.modules.initialize(s);
   }
   function resume(s) {
-    if(s?.version===4) return s;
+    if(s?.version===5) return s;
+    if(s?.version===4) {
+      const stock=fresh();
+      for(const id of Object.keys(catalog)) s.parts[id]=stock.parts[id];
+      for(const key of ['covers','mounts','drive']) s[key].freezer=stock[key].freezer;
+      for(const id of D.freezer.slots) if(stock.edges[id]) s.edges[id]=stock.edges[id];
+      s.climate=stock.climate;
+      if(s.cargo) s.cargo.job='seed';
+      s.version=5;
+      return s;
+    }
     if(s?.version===3) {
       s.stores=stores.fresh();
       s.version=4;
-      return s;
+      return resume(s);
     }
     if(s?.version===2) {
       s.version=3;
@@ -234,39 +244,15 @@ function createChapter(base,profiles) {
       s.stores=stores.fresh();
       return 'Fresh meals aboard. The tank is full.';
     }
-    if(type==='buy') {
-      const item=a.item||'voltmeter';
-      requireThat(s.docked && prices[item] && !s.tools.includes(item),'Purchase unavailable.');
-      requireThat(s.credits>=prices[item],'Not enough credits.');
-      s.credits-=prices[item];
-      s.tools.push(item);
-      return (item==='flat'?'Flathead screwdriver':'Portable voltmeter')+' purchased.';
+    if(type==='buy') return port.buy(s,a.item||'voltmeter');
+    if(type==='depart') return port.depart(s,a.job||'seed');
+    if(type==='voyage') {
+      if(s.cargo) return port.arrive(s);
+      const result=base.act(s,a);
+      s.receipt={job:'delivery',good:8,units:8,rate:30,pay:240};
+      return result;
     }
-    if(type==='depart') {
-      requireThat(s.docked && !s.chapter,'There’s no contract to take.');
-      const lead=Object.keys(s.edges).find(k=>s.edges[k].host==='pump' && s.edges[k].from==='minus' && s.edges[k].to);
-      requireThat(lead,'The drive isn’t wired for a voyage.');
-      s.cargo={warm:donorOffline(s,'fridge')?leg.fault:0};
-      s.chapter=2;
-      s.docked=false;
-      s.running=false;
-      // The return lead's motor-end contact corroded. Its resistance travels with the lead.
-      s.parts[lead].ohms=.8;
-      s.time+=leg.fault;
-      s.lastFailure='Drive torque is inadequate under load.';
-      return 'Forty minutes out of Halden, the engine labours, coughs and stops.';
-    }
-    if(type==='voyage' && s.chapter===2) {
-      requireThat(s.running && !s.docked,'Propulsion is unavailable.');
-      const warm=s.cargo.warm+(donorOffline(s,'fridge')?leg.rest:0);
-      const cold=warm<=leg.budget, pay=cold?leg.pay:leg.thawed;
-      s.time+=leg.rest;
-      s.docked=true;
-      s.credits+=pay;
-      return cold?'Meridian docks at Halden. Seed stock delivered frozen: +'+pay+' credits.':
-        'Meridian docks at Halden. The seed stock thawed on the way. They pay for the crate: +'+pay+' credits.';
-    }
-    if(type==='travel' || type==='rest' || type==='voyage' || type==='move' ||
+    if(type==='travel' || type==='rest' || type==='move' ||
        type==='test' || type==='assess') return base.act(s,a);
     if(type==='start') {
       requireThat(s.room==='Engineering','I need the engine controls in Engineering.');
@@ -425,12 +411,13 @@ function createChapter(base,profiles) {
   }
   function execute(state,action) {
     const next=structuredClone(state);
-    const message=apply(next,action);
+    let message=apply(next,action);
     const delay=stores.advance(state,next,action);
-    // Seed stock warms for every minute of flight the refrigerator spends offline.
-    if(next.cargo && !state.docked && donorOffline(state,'fridge')) next.cargo.warm+=next.time-state.time;
+    const load=state.cargo && !state.docked && port.manifest(state);
+    if(load?.service && !load.cold) next.cargo.warm+=next.time-state.time;
+    if(load && next.docked) message=port.settle(next);
     return {state:next,message,delay};
   }
   return {...base,service:{restraints,sockets,canTurn,seatFor:service.modules.seatFor,occupant:service.modules.occupant},fresh,resume,powerState,sourceOf,complete,accessible,observe,drivers,hardware,trays,donorOffline,motorAt,execute,
-    evaluate,facts,reading,points,prices,leg,supplies:stores.supplies};
+    evaluate,facts,reading,points,port,manifest:port.manifest,supplies:stores.supplies};
 }
