@@ -26,13 +26,26 @@ function refreshZoom() {
   if(!w || !h) return;
   const fit=Math.min(w/1000,h/588);
   // Keep the active room reachable on narrow phones and short landscape displays.
-  const {width:roomWidth=370,offset=0}=deckArt.framing[s.room]||{};
-  const fill=Math.max(fit,Math.min(Math.max(innerWidth/1000,innerHeight/588),w/roomWidth,h/248));
+  function framing(room,whole) {
+    const {width=370,offset=0}=deckArt.framing[room]||{};
+    const [x,y]=deck[room];
+    const k=whole?fit:Math.max(fit,Math.min(Math.max(innerWidth/1000,innerHeight/588),w/width,h/248));
+    return [k,w/2-k*(x+offset),h/2-k*(y-34)];
+  }
+  const [fill]=framing(s.room,false);
   const view=u.camera??={mode:'room'};
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
   const bound=(n,span,visible)=>span<visible?(visible-span)/2:clamp(n,visible-span,0);
   const transform=(x,y,k)=>'translate('+(frame.left+x)+'px,'+(frame.top+y)+'px) scale('+k+')';
-  stage.style.setProperty('--route',transform((w-1000*fit)/2,(h-588*fit)/2,fit));
+  // Pan across the shared doorway at room zoom. Keep the overview steady.
+  stage.frameTravel=(a,b,progress)=>{
+    const whole=view.mode==='whole';
+    const start=framing(a,whole),end=framing(b,whole);
+    const t=progress*progress*(3-2*progress);
+    const [k,x,y]=start.map((v,i)=>v+(end[i]-v)*t);
+    stage.style.setProperty('--route',transform(bound(x,1000*k,w),bound(y,588*k,h),k));
+  };
+  if(stage.inert) stage.frameTravel(stage.dataset.occupied,stage.dataset.occupied,0);
 
   function apply(k,x,y) {
     const left=bound(x,1000*k,w),top=bound(y,588*k,h);
@@ -46,9 +59,7 @@ function refreshZoom() {
   function center(mode) {
     view.mode=mode;
     view.room=s.room;
-    const [x,y]=deck[s.room];
-    const k=mode==='whole'?fit:fill;
-    apply(k,w/2-k*(x+offset),h/2-k*(y-34));
+    apply(...framing(s.room,mode==='whole'));
   }
   if(view.room!==s.room || view.mode!=='free') center(view.mode==='whole'?'whole':'room');
   else {

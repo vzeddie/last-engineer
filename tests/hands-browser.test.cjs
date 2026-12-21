@@ -577,7 +577,7 @@ test('interaction help lists only exposed equipment and preserves the label pref
   assert.equal(await engine.locator('span').evaluate(el=>getComputedStyle(el).opacity),'0');
   await menu();
   await click('#interactions summary');
-  assert.equal(await p.innerText('#itemList'),'Main engine');
+  assert.deepEqual((await p.innerText('#itemList')).split('\n'),['Main engine','Walk to Workshop','Walk to Galley']);
   await click('#shipMenu [data-close]');
   await click('[data-room=Galley]');
   await click('[data-obj=coffee]');
@@ -639,19 +639,19 @@ test('highlight is temporary and follows the actual equipment after a move',asyn
   await click('#highlight');
   assert.equal(await highlight.getAttribute('aria-pressed'),'true');
   assert.deepEqual(await outlines.boundingBox(),await p.locator('.pixelRoom canvas').boundingBox());
-  assert.equal(await p.locator('.machine span').evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.equal(await p.locator('.machine[data-obj] span').evaluate(el=>getComputedStyle(el).opacity),'1');
   assert.deepEqual(await state(),before);
   await click('[data-room=Galley]');
   assert.equal(await highlight.getAttribute('aria-pressed'),'false');
   await click('#highlight');
-  assert.equal(await outlines.locator('path').count(),4); // three appliances and Engineering door
+  assert.equal(await outlines.locator('path').count(),5); // three appliances and two doors
   await click('[data-obj=purifier]');
   assert.ok(await highlight.isHidden());
   await act('move');
   assert.equal((await state()).room,'Workshop');
   await click('#highlight');
-  assert.equal(await p.locator('.machine').count(),3);
-  assert.equal(await outlines.locator('path').count(),4); // three machines and the shortcut
+  assert.equal(await p.locator('.machine[data-obj]').count(),3);
+  assert.equal(await outlines.locator('path').count(),6); // three machines, two exits and the shortcut panel
   await click('.doorControl');
   assert.match(await p.innerText('#context'),/Pneumatic door/);
   await act('dismiss');
@@ -660,7 +660,7 @@ test('highlight is temporary and follows the actual equipment after a move',asyn
   await click('[data-room=Galley]');
   assert.equal(await p.locator('[data-obj=purifier]').count(),0);
   await p.keyboard.press('h');
-  assert.equal(await outlines.locator('path').count(),3); // door remains after moving the purifier
+  assert.equal(await outlines.locator('path').count(),4); // both doors remain after moving the purifier
   assert.equal(await highlight.getAttribute('aria-pressed'),'true');
   await click('#highlight');
   assert.equal(await highlight.getAttribute('aria-pressed'),'false');
@@ -747,7 +747,7 @@ test('keyboard travel from Quarters takes the long route when the shortcut is st
 test('the Galley wall door fits beside the purifier and returns to Engineering by touch',async t=>{
   const {p,state}=await open(t,true);
   const start=await state();
-  // From Engineering the same door is part of the dimmed Galley canvas.
+  // Aim at the painted doorway on the far side of the walkway.
   const deck=await p.locator('.pixelRoom canvas').boundingBox();
   await p.touchscreen.tap(deck.x+deck.width*719/1000,deck.y+deck.height*247/588);
   assert.equal((await state()).room,'Galley');
@@ -762,4 +762,71 @@ test('the Galley wall door fits beside the purifier and returns to Engineering b
   const back=await state();
   assert.equal(back.room,'Engineering');
   assert.equal(back.time-start.time,4);
+});
+
+test('all eight door directions are reachable by touch, including from the foreground',async t=>{
+  const {p,click,state}=await open(t,true);
+  const start=await state();
+  await p.setViewportSize({width:320,height:720});
+  const route=['Workshop','Quarters','Galley','Engineering','Galley','Quarters','Workshop','Engineering'];
+  for(const [i,room] of route.entries()) {
+    await click('#highlight');
+    const exits=p.locator('[data-exit]');
+    assert.equal(await exits.count(),2);
+    const exit=p.getByRole('button',{name:'Walk to '+room});
+    const box=await exit.boundingBox();
+    assert.ok(box.width>=44 && box.x>=0 && box.x+box.width<=320,room);
+    const outline=p.locator('.outlines [data-destination="'+room+'"]');
+    const bounds=await outline.boundingBox();
+    assert.ok(Math.abs(box.x+box.width/2-bounds.x-bounds.width/2)<2,room);
+    await p.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+    const result=await state();
+    assert.equal(result.room,room);
+    assert.equal(result.time-start.time,(i+1)*2);
+  }
+});
+
+test('Workshop door animates in both directions with keyboard controls',async t=>{
+  const {p,state}=await open(t);
+  await p.setViewportSize({width:390,height:810});
+  for(const destination of ['Workshop','Engineering']) {
+    if(destination==='Engineering') await p.locator('#roomZoom').click();
+    await p.getByRole('button',{name:'Walk to '+destination}).press('Enter');
+    await p.waitForSelector('.pixelRoom.traveling');
+    const width=(await p.locator('.pixelRoom').boundingBox()).width;
+    if(destination==='Workshop') assert.ok(width>500,'keep the engineer visible at room zoom');
+    else assert.ok(width<=390,'respect Whole ship');
+    await p.waitForSelector('.pixelRoom[data-occupied="'+destination+'"]:not(.traveling)');
+    assert.equal((await state()).room,destination);
+    if(destination==='Workshop') {
+      for(const id of ['bench','tester']) await p.locator('[data-obj='+id+']').click({trial:true});
+      await p.locator('.doorControl').click({trial:true});
+    }
+  }
+});
+
+test('the cabin rotor turns only with power and motion enabled',async t=>{
+  const {p,click,act,state}=await open(t);
+  await click('[data-room=Quarters]');
+  await p.waitForSelector('.pixelRoom[data-occupied=Quarters]:not(.traveling)');
+  const samples=()=>p.evaluate(async()=>{
+    const ctx=document.querySelector('.pixelRoom canvas').getContext('2d');
+    const frames=new Set();
+    for(let i=0;i<6;i++) {
+      // Sample the blades clear of the nearby reading lamp.
+      frames.add(ctx.getImageData(339,401,15,13).data.join(','));
+      await new Promise(resolve=>setTimeout(resolve,110));
+    }
+    return frames.size;
+  });
+  const before=await state();
+  assert.ok(await samples()>1);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await samples(),1);
+  assert.deepEqual(await state(),before);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await click('[data-obj=fan]');
+  await act('isolate');
+  await act('back');
+  assert.equal(await samples(),1);
 });

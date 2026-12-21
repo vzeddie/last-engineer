@@ -132,22 +132,40 @@ function place(stage,button,x,y,w,h) {
   stage.append(button);
 }
 
-// Enter through the aisle behind the appliances before approaching the bunk or bench.
-function crossing(room, gate, endpoint, progress, approach) {
-  const rear=gate[1]<deck[room][1];
-  const points=[endpoint];
-  if(approach) points.push(world(room,...approach));
-  else if(rear) points.push(world(room,240,240),world(room,240,150));
-  points.push(gate);
-  const distances=points.slice(1).map(([x,y],i)=>Math.hypot(x-points[i][0],y-points[i][1]));
-  let remaining=progress*distances.reduce((a,b)=>a+b,0);
-  for(let i=0;i<distances.length;i++) {
-    if(remaining<distances[i]) {
-      return points[i].map((v,k)=>v+(points[i+1][k]-v)*remaining/distances[i]);
-    }
-    remaining-=distances[i];
+// Build each crossing once. Distance along the floor drives both the
+// footsteps and the door, even when the two approaches differ in length.
+function passage(a,b,origin,art) {
+  const door=M.doors.find(d=>[a,b].includes(d.from)&&[a,b].includes(d.to));
+  const gate=doorway(door,art);
+  const wall=wallDoor(door,art);
+  function aisle(room) {
+    const point=wall?.approach?.[room];
+    if(point) return [world(room,...point)];
+    return gate[1]<deck[room][1] ? [world(room,240,150)] : [];
   }
-  return gate;
+  const points=[origin,...aisle(a),gate,...aisle(b),world(b,240,240)];
+  const segments=[];
+  let length=0,threshold=0;
+  for(let i=1;i<points.length;i++) {
+    const [x,y]=points[i-1],dx=points[i][0]-x,dy=points[i][1]-y;
+    const span=Math.hypot(dx,dy);
+    if(span) segments.push({x,y,dx,dy,span,start:length});
+    length+=span;
+    if(points[i]===gate) threshold=length;
+  }
+  return {a,b,door,segments,length,threshold,duration:art?length*3.3:580};
+}
+
+function followPassage(leg,progress) {
+  // Ease into the first step and settle on the last without pausing at the jamb.
+  const distance=leg.length*(progress-.09*Math.sin(progress*2*Math.PI));
+  const segment=leg.segments.findLast(part=>part.start<=distance);
+  const t=(distance-segment.start)/segment.span;
+  actor.x=segment.x+segment.dx*t;
+  actor.y=segment.y+segment.dy*t;
+  actor.room=distance<leg.threshold?leg.a:leg.b;
+  if(Math.abs(segment.dx)>5) actor.face=Math.sign(segment.dx);
+  return distance;
 }
 
 function scene(art) {
@@ -190,16 +208,19 @@ function scene(art) {
   }
   for(const d of M.doors) {
     const wall=wallDoor(d,art);
-    if(!wall || d.to!==s.room) continue;
+    if(!wall || (d.from!==s.room && d.to!==s.room)) continue;
+    const destination=d.to===s.room?d.from:d.to;
     const exit=document.createElement('button');
     exit.className='machine exit';
-    exit.dataset.exit=d.from;
-    exit.setAttribute('aria-label','Walk to '+d.from);
+    exit.dataset.exit=destination;
+    exit.setAttribute('aria-label','Walk to '+destination);
     const label=document.createElement('span');
-    label.textContent=d.from;
+    label.textContent=destination;
     exit.append(label);
-    exit.onclick=()=>navigate(d.from);
-    place(stage,exit,...doorway(d,art),54,110);
+    exit.onclick=()=>navigate(destination);
+    // Allow a 44px tap at room zoom on a 320px phone with 8px margins.
+    const width=Math.ceil(44*(art.framing[s.room]?.width??370)/304);
+    place(stage,exit,...doorway(d,art),width,110);
   }
   if(nearDoor()) {
     const control=document.createElement('button');
@@ -234,16 +255,11 @@ function scene(art) {
   }
   const path=M.route({...s,room:actor.room},s.room);
   const start=performance.now();
-  const legMs=580;
-  let traveling=path.length>1 && !reducedMotion.matches;
-  if(path.length>1) {
-    walk=null;
-    if(!traveling) {
-      [actor.x,actor.y]=world(s.room,240,258);
-      actor.room=s.room;
-    }
-  }
-  const from=[actor.x,actor.y];
+  const legs=path.slice(1).map((room,i)=>passage(path[i],room,
+    i?world(path[i],240,240):[actor.x,actor.y],art));
+  let traveling=legs.length>0;
+  if(traveling) walk=null;
+  let leg=0,elapsed=0,steps=0;
   const background=document.createElement('canvas');
   background.width=1000;
   background.height=588;
@@ -255,27 +271,31 @@ function scene(art) {
     const tick=Math.floor(now/85);
     if(last===-1 || (!reducedMotion.matches && last!==tick) || traveling || walk) {
       last=tick;
-      let door,opening=0;
+      let door,opening=0,stride=0,arrival=0;
       if(traveling) {
-        const progress=Math.max(0,now-start)/legMs;
-        const leg=Math.min(path.length-2,Math.floor(progress));
-        const p=Math.min(1,progress-leg);
-        const a=path[leg], b=path[leg+1];
-        door=M.doors.find(d=>[a,b].includes(d.from)&&[a,b].includes(d.to));
-        if(p>=.28 && lastGate!==leg) {
-          lastGate=leg;
-          if(!door?.shortcut || !s.doorOpen) art?.hiss();
+        const time=reducedMotion.matches?Infinity:now-start;
+        while(leg<legs.length-1 && time>=elapsed+legs[leg].duration) {
+          elapsed+=legs[leg].duration;
+          steps+=legs[leg].length;
+          leg++;
         }
-        actor.room=p<.5?a:b;
-        actor.face=deck[b][0]>deck[a][0]?1:-1;
-        opening=Math.max(0,Math.min(1,(.42-Math.abs(.5-p))*5));
-        const origin=leg?world(a,240,240):from;
-        const end=world(b,240,240);
-        const gate=doorway(door,art);
-        const approach=wallDoor(door,art)?.approach;
-        [actor.x,actor.y]=p<.5 ? crossing(a,gate,origin,p*2,approach?.[a])
-          : crossing(b,gate,end,(1-p)*2,approach?.[b]);
-        if(progress>=path.length-1) traveling=false;
+        const current=legs[leg];
+        const progress=Math.min(1,Math.max(0,(time-elapsed)/current.duration));
+        stage.frameTravel?.(current.a,current.b,progress);
+        const distance=followPassage(current,progress);
+        stride=steps+distance;
+        door=current.door;
+        const gap=Math.abs(distance-current.threshold);
+        // Hand the cabin lights over while the engineer passes the jamb.
+        arrival=Math.max(0,Math.min(1,.5+(distance-current.threshold)/80));
+        const reach=Math.min(112,current.threshold,current.length-current.threshold);
+        const slide=Math.max(0,Math.min(1,(reach-gap)/(reach*.6)));
+        opening=slide*slide*(3-2*slide);
+        if(opening>0 && lastGate!==leg && !reducedMotion.matches) {
+          lastGate=leg;
+          if(!door.shortcut || !s.doorOpen) art?.hiss();
+        }
+        if(progress>=1 && leg===legs.length-1) {traveling=false;opening=0;}
       }
       if(walk) {
         const p=reducedMotion.matches?1:Math.max(0,Math.min(1,(now-walk.at)/walk.duration));
@@ -293,7 +313,7 @@ function scene(art) {
       const inside=art?.bays && !traveling;
       const behind=d=>inside && d.to===actor.room && !wallDoor(d,art);
       const paintDoor=d=>{
-        ctx.globalAlpha=inside && d.from!==actor.room && d.to!==actor.room ? .4 : 1;
+        ctx.globalAlpha=art?.bays && d.from!==actor.room && d.to!==actor.room ? .4 : 1;
         const gap=d.shortcut&&s.doorOpen?1:d===door?opening:0;
         const view=gap && wallDoor(d,art) && layers.find(r=>r.room===d.from).surface;
         drawDoor(ctx,d,gap,art,view);
@@ -304,13 +324,20 @@ function scene(art) {
           for(const d of M.doors) if(behind(d)) paintDoor(d);
         }
         if(r.room===actor.room) r.draw(reducedMotion.matches?4:tick);
-        ctx.globalAlpha=r.room===actor.room?1:.37;
+        let light=r.room===actor.room?1:0;
+        if(traveling && art?.bays) {
+          if(r.room===legs[leg].a) light=1-arrival;
+          if(r.room===legs[leg].b) light=arrival;
+        }
+        ctx.globalAlpha=.37+.63*light;
         ctx.drawImage(r.surface,r.x-240,r.y-182);
       }
       ctx.globalAlpha=1;
       for(const d of M.doors) if(!behind(d)) paintDoor(d);
+      // Paint the local switch above the cutaway wall of the adjoining room.
+      if(art?.crew && actor.room===s.room && nearDoor()) art.panel(ctx,s.room);
       const step=reducedMotion.matches?4:tick;
-      if(art?.crew) art.paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
+      if(art?.crew) art.paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face,stride);
       else paint(ctx,actor.x,actor.y,step,!!walk||traveling,actor.face);
     }
     animationFrame=requestAnimationFrame(frame);

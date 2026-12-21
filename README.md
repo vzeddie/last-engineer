@@ -29,7 +29,9 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 
 ### Try the shortcut
 
-In the illustrated Quarters, tap the left door to walk to Workshop or the right door to walk to Galley. Use **Highlight** to see their names.
+Every door on the illustrated deck works from both sides. Tap it, click it, or focus it and press Enter. **Highlight** shows where each door leads. In Quarters, the left door leads to Workshop and the right one to Galley. Both rooms connect to Engineering.
+
+The camera follows your walk in room view. **Whole ship** keeps the overview steady. Reduced motion skips the walk and freezes ambient effects without changing travel costs.
 
 In Workshop or Quarters, open **Door controls**. Salvaging the control lead leaves the pneumatic door in its last position. With it closed, the two-minute shortcut becomes a six-minute walk through Engineering and Galley. Latch it open first to keep the direct path. Take the lead directly or leave it on the door tray accessible from either side. You can use it elsewhere or reconnect it. Classic puts the lead directly in the pouch.
 
