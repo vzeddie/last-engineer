@@ -78,6 +78,8 @@ function brewerView() {
 function coffeeThought() {
   const c=s.covers.coffee;
   if(M.powerState(s,'coffee')==='tripped') return 'That flash woke me up. I’ll give the breaker a minute. Or six.';
+  if(!c.open && M.powerState(s,'coffee')==='isolated') return 'No morning coffee. I can feel myself dragging already. Better reconnect it once the front is secure.';
+  if(!c.open && s.climate.coffee && !M.donorOffline(s,'coffee')) return 'That first hot sip. I can put up with a lot for an hour after that.';
   if(!c.open) return c.seated && c.screws.includes(false)?'I’ll snug the front down before I try the switch.':
     'Someone put a coffee ring on the coffee machine. Probably me. I could make a cup, or see what’s behind those two big screws.';
   if(M.powerState(s,'coffee')==='live') return 'That lamp’s still on. I’d rather isolate the brewer than pull a live plug.';

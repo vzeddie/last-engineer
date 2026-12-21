@@ -753,3 +753,192 @@ test('a brew can use the last clean water without going negative',()=>{
   v.doIt('brew','coffee');
   assert.equal(v.s.stores.water,0);
 });
+
+test('hot quarters and a stripped brewer lower morale and slow only hands-on work',()=>{
+  const v=voyage();
+  const q=()=>M.supplies(v.s);
+  assert.equal(q().morale,100);
+  v.travel('Quarters');
+  v.doIt('isolate','fan');
+  v.doIt('rest');
+  assert.equal(q().morale,100);
+  v.doIt('rest');
+  assert.equal(q().temp,28);
+  assert.equal(q().delay,1);
+  v.travel('Galley');
+  v.doIt('isolate','coffee');
+  assert.equal(q().morale,50);
+  const before=v.s.time;
+  v.turn('coffee','cover',0);
+  assert.equal(v.s.time-before,3);
+  v.turn('coffee','cover',0);
+  v.doIt('isolate','coffee');
+  v.doIt('brew','coffee');
+  assert.equal(q().delay,0);
+  v.travel('Quarters');
+  v.doIt('isolate','fan');
+  v.doIt('rest');
+  v.doIt('rest');
+  assert.equal(q().temp,22);
+  assert.equal(q().morale,100);
+});
+
+test('cold jobs check the actual appliance, track cumulative losses and pay once',()=>{
+  const v=deliverByFan();
+  const depart=job=>v.doIt('depart',null,{job});
+  assert.throws(()=>depart('medicine'),/freezer/i);
+  v.travel('Galley');
+  v.doIt('isolate','fridge');
+  assert.throws(()=>depart('food'),/fridge/i);
+  v.doIt('isolate','fridge');
+  depart('food');
+  assert.equal(M.powerState(v.s,'fridge'),'tripped'); // Heat on the outbound leg.
+  v.travel('Quarters');
+  v.doIt('rest');
+  v.travel('Galley');
+  v.doIt('resetBreaker','fridge');
+  v.doIt('isolate','fridge');
+  const cargo=M.manifest(v.s);
+  assert.equal(cargo.good,7);
+  assert.equal(cargo.cold,true);
+  const before=JSON.stringify(v.s);
+  const quote=M.execute(v.s,{type:'voyage'}).state.receipt;
+  assert.equal(JSON.stringify(v.s),before);
+  v.doIt('voyage');
+  assert.equal(v.s.credits,240+175);
+  assert.equal(v.s.receipt.pay,quote.pay);
+  assert.throws(()=>v.doIt('voyage'));
+  depart('food');
+  v.doIt('voyage');
+  assert.equal(v.s.receipt.pay,0);
+  depart('freight');
+  v.doIt('voyage');
+  assert.equal(v.s.receipt.pay,90);
+  depart('seed');
+  assert.equal(v.s.chapter,2);
+});
+
+test('dock purchases put real parts in the pouch and a serviceable freezer in the Workshop',()=>{
+  const v=deliverByFan();
+  const buy=item=>v.doIt('buy',null,{item});
+  assert.equal(M.donorOffline(v.s,'freezer'),true);
+  buy('freezer');
+  assert.equal(v.s.credits,60);
+  assert.throws(()=>buy('freezer'));
+  assert.throws(()=>buy('spareCold'),/credits/);
+  buy('spareAir');
+  v.travel('Quarters');
+  v.doIt('install','fan',{id:'spareAir'});
+  v.turnAll('fan','mount');
+  v.end('fan','ap','plus');
+  v.end('fan','an','minus');
+  v.doIt('close','fan');
+  v.turnAll('fan','cover');
+  v.doIt('isolate','fan');
+  assert.equal(M.donorOffline(v.s,'fan'),false);
+  assert.throws(()=>buy('spareAir'));
+  v.travel('Workshop');
+  v.open('freezer');
+  v.end('freezer','icen');
+  assert.throws(()=>v.doIt('depart',null,{job:'medicine'}),/freezer/i);
+  v.end('freezer','icen','minus');
+  v.doIt('close','freezer');
+  v.turnAll('freezer','cover');
+  v.doIt('isolate','freezer');
+  v.doIt('depart',null,{job:'medicine'});
+  assert.equal(M.manifest(v.s).cold,true);
+  assert.throws(()=>buy('flat'));
+  v.doIt('voyage');
+  assert.equal(v.s.receipt.pay,360);
+  const saved=JSON.stringify(v.s);
+  assert.equal(JSON.stringify(M.resume(JSON.parse(saved))),saved);
+});
+
+test('old underway seed saves gain the dock catalog without gaining equipment or resetting cargo',()=>{
+  const v=deliverByFan();
+  v.doIt('depart');
+  const prior=structuredClone(v.s);
+  prior.version=4;
+  prior.cargo={warm:91};
+  delete prior.climate;
+  for(const id of ['freezer','ice','icep','icen','spareAir','spareCold','spareAdapter','spareLead']) delete prior.parts[id];
+  delete prior.covers.freezer;
+  const s=M.resume(prior);
+  assert.equal(M.manifest(s).good,9);
+  assert.equal(M.supplies(s).temp,22);
+  assert.equal(M.donorOffline(s,'freezer'),true);
+  assert.equal(s.parts.air.loc,'pump');
+});
+
+test('medicine counts only warm flight minutes across a reload, including low-morale work',()=>{
+  const v=deliverByFan();
+  v.doIt('buy',null,{item:'freezer'});
+  v.travel('Workshop');
+  v.doIt('depart',null,{job:'medicine'});
+  v.doIt('resetBreaker','freezer');
+  v.doIt('isolate','freezer');
+  assert.equal(v.s.cargo.warm,7);
+  v.travel('Galley');
+  v.doIt('isolate','coffee');
+  v.travel('Workshop');
+  assert.equal(v.s.cargo.warm,7);
+  assert.equal(M.supplies(v.s).delay,2);
+  v.doIt('isolate','freezer');
+  v.turn('freezer','cover',0);
+  const saved=M.resume(JSON.parse(JSON.stringify(v.s)));
+  assert.equal(M.manifest(saved).nextLoss,2);
+  const after=M.execute(saved,{type:'turn',group:'cover',host:'freezer',index:0,driver:'ph2'}).state;
+  assert.equal(M.manifest(after).good,5);
+  const restored=M.execute(after,{type:'isolate',host:'freezer'}).state;
+  const delivered=M.execute(restored,{type:'voyage'}).state;
+  assert.equal(delivered.receipt.pay,300);
+  assert.equal(delivered.credits,360);
+});
+
+test('dry freight can fund a freezer even with a broken fridge and no money left',()=>{
+  const v=deliverByFan();
+  v.travel('Galley');
+  v.doIt('isolate','fridge');
+  for(const item of ['voltmeter','spareAir','spareCold','spareLead']) v.doIt('buy',null,{item});
+  assert.equal(v.s.credits,0);
+  assert.equal(v.s.parts.spareLead.loc,'pouch');
+  assert.ok(!v.s.edges.spareLead);
+  for(let i=0;i<2;i++) {
+    v.doIt('depart',null,{job:'freight'});
+    v.doIt('voyage');
+  }
+  v.doIt('buy',null,{item:'freezer'});
+  assert.equal(v.s.credits,0);
+  assert.equal(M.donorOffline(v.s,'freezer'),false);
+  assert.equal(M.donorOffline(v.s,'fridge'),true);
+});
+
+test('rebuilding both Galley services with paid spares reopens produce contracts',()=>{
+  const v=deliverByFan();
+  v.travel('Galley');
+  v.open('fridge');
+  v.end('fridge','cn');
+  v.end('fridge','cp');
+  v.turnAll('fridge','mount');
+  v.lift('fridge','cold');
+  v.open('purifier');
+  v.lift('purifier','collar');
+  assert.throws(()=>v.doIt('depart',null,{job:'food'}),/fridge/);
+  for(const item of ['spareCold','spareAdapter']) v.doIt('buy',null,{item});
+  assert.equal(v.s.credits,135);
+  v.doIt('install','fridge',{id:'spareCold'});
+  v.turnAll('fridge','mount');
+  v.end('fridge','cp','plus');
+  v.end('fridge','cn','minus');
+  v.doIt('install','purifier',{id:'spareAdapter'});
+  for(const host of ['fridge','purifier']) {
+    v.doIt('close',host);
+    v.turnAll(host,'cover');
+    v.doIt('isolate',host);
+    assert.equal(M.donorOffline(v.s,host),false);
+  }
+  assert.equal(v.s.parts.cold.loc,'tray:fridge');
+  assert.equal(v.s.parts.collar.loc,'tray:purifier');
+  v.doIt('depart',null,{job:'food'});
+  assert.equal(M.manifest(v.s).good,8);
+});

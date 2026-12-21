@@ -1,0 +1,82 @@
+.portButtons,#portTabs {display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#milestone .portButtons button {min-height:38px}
+#port {
+  width:min(94vw,760px);max-height:90dvh;overflow:hidden;color:#f4e7ce;
+  padding:clamp(10px,2vw,20px);border:4px ridge #a98659;border-radius:12px;
+  background:linear-gradient(#122330b8,#0c151de8 150px,#0e1821),var(--orbit) center top/cover;
+  box-shadow:inset 0 0 0 3px #111820,0 18px 72px #000c;
+}
+#port[open] {display:flex;flex-direction:column;gap:10px}
+#port h2,#port h3,#port p {margin:0}
+#port h2 {font:bold italic clamp(18px,4vw,26px) Georgia,serif}
+#port h3 {font:bold 16px/1.25 system-ui}
+#portBalance,.rate b {color:#ffcf80;font:bold 16px monospace}
+#port button {min-height:40px}
+#portTabs button {flex:1;text-transform:uppercase;letter-spacing:.09em}
+#portTabs [aria-pressed=true] {border-color:#d5ad71;color:#ffe9b5;background:#653d24}
+#portNote {font:14px/1.3 system-ui;color:#a7e4d1;min-height:1.3em}
+#portList {display:grid;gap:9px;overflow:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}
+#portList.jobs {grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+#port article {
+  background:linear-gradient(105deg,#20313b,#101e28);border:1px solid #475859;
+  border-radius:6px;display:grid;grid-template-columns:44px 1fr auto;align-items:center;
+  padding:clamp(8px,1.5vw,14px);gap:8px;
+}
+#port article p,#port article strong {font:14px/1.4 system-ui;color:#c5d2d5}
+#port .job {border-top:3px solid #649f92;grid-template-rows:auto 1fr auto}
+.job small,.rate {font:12px/1.3 monospace;color:#a2cfcb}
+.rate {text-align:right}
+.rate b {display:block}
+#port .job strong {color:#ffba77}
+.job :is(p,button,strong,.outlook) {grid-column:1/-1}
+.job button {align-self:end}
+.stock button {min-width:72px}
+#port .sketch,#port .implement {display:grid;place-items:center;height:44px;width:44px;filter:none;mix-blend-mode:normal}
+#port .sketch>* {width:100%;height:100%}
+#port .implement.flat i {transform:rotate(35deg)}
+#port .stock .implement:hover {outline:none}
+@media(max-width:390px) {
+  #port article {grid-template-columns:34px 1fr auto;gap:6px}
+  #port .sketch,#port .implement {width:34px}
+  #port h3 {font-size:14px}
+}
+@media(max-height:440px) {
+  #port[open] {display:block;overflow:auto}
+  #portTabs,#portList {margin-top:6px}
+}
+
+/* The freezer's insulated lid, cooling fins and compressor service shield. */
+.plate.freezer {
+  overflow:hidden;border-radius:1cqw;background:
+    linear-gradient(100deg,#24312fb3,#12374475),var(--cradle) center/cover;
+  box-shadow:inset 0 0 3cqw 1.5cqw #080f13;
+}
+.plate.freezer::before {
+  content:"";position:absolute;inset:8% 4% 8% 3%;
+  border:1.25cqw ridge #88928a;border-radius:2cqw;box-shadow:0 .7cqw 1cqw #050c12,inset 0 0 1cqw #000;
+  background:repeating-linear-gradient(#85918e,#2b3237 1%,#0d151b 3%,#3d4b4b 6%) 2% center/17% 91% no-repeat,
+    repeating-linear-gradient(90deg,#2d4247,#768482 1%,#293d42 2%,#122529 3%) center top/100% 10% no-repeat,
+    linear-gradient(90deg,#434643 14%,transparent 15% 86%,#080f19a3),var(--cradle) center/100% 100%;
+}
+.freezer .lid::before {
+  content:"";position:absolute;inset:19% 6% 20% 18%;border-radius:1.5cqw;
+  border:1.1cqw ridge #759697;
+  background:
+    repeating-linear-gradient(#1c3235,#061519 .6cqw,#648281 1cqw,transparent 1.5cqw) 89% center/26% 72% no-repeat,
+    linear-gradient(173deg,#f5e9cb27,transparent 18%,#04202b54 65%,#724e3166),
+    repeating-linear-gradient(92deg,#1122270a 0 1px,#d4e8d908 1px 2px,transparent 3px 8px),
+    linear-gradient(90deg,#8ba69b,#2e5a59 55%,#193434);
+  box-shadow:.6cqw .8cqw 1cqw #080f12,inset .3cqw .5cqw .7cqw #93b7ab,inset -.6cqw -.7cqw .6cqw #152728;
+}
+.freezer .hatch::before {
+  content:"❄  CRYO  /  06";font:bold 3.3cqw monospace;letter-spacing:.12em;
+  color:#c9d8c0;text-shadow:0 .25cqw #162a2c;background:#182d2dcc;
+  box-shadow:0 0 0 .2cqw #101719,0 .3cqw .2cqw #aeb296;padding:1cqw 2cqw;
+  position:absolute;left:3%;top:30%
+}
+.freezer .hatch::after {
+  content:"";position:absolute;width:26%;height:4%;left:4%;top:65%;
+  background:repeating-linear-gradient(-55deg,#b58b48 0 10%,#25201b 10% 20%);
+  box-shadow:0 0 0 .15cqw #1b2527,0 .4cqw .15cqw #adc3ae4a
+}
+.freezer .vacant {background:#0b1921b3}

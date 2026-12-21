@@ -4,8 +4,9 @@ const mealCount=n=>n+(n===1?' meal':' meals');
 function storeClock() {
   const q=M.supplies(s),button=$('storesToggle');
   const time=String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(s.time%60).padStart(2,'0');
-  const detail=s.docked?s.credits+' cr':s.cargo?
-    'Crate '+(s.cargo.warm?'warming '+Math.min(s.cargo.warm,M.leg.budget)+'/'+M.leg.budget+' min':'cold'):'';
+  const cargo=M.manifest(s);
+  const detail=s.docked?s.credits+' cr':!cargo?'':cargo.job==='seed' && cargo.cold && !cargo.warm?'Crate cold':
+    cargo.good+'/'+cargo.units+(cargo.service && !cargo.cold?' warm':' aboard');
   const face=s.docked?'Docked':time;
   $('flightTime').textContent=face;
   $('flightDetail').textContent=detail;
@@ -13,7 +14,8 @@ function storeClock() {
   const food=!q.meals?'empty':!q.cooling || q.meals<q.total?'risk':'ok';
   button.dataset.water=water;
   button.dataset.food=food;
-  const status='Galley stores · '+q.water+' ml clean water · '+mealCount(q.meals);
+  const status='Morale '+q.morale+'% · '+q.temp+' °C · '+q.water+' ml clean water · '+mealCount(q.meals);
+  button.dataset.strained=q.morale<100;
   button.title=status;
   button.setAttribute('aria-label',[status,face,detail].filter(Boolean).join(' · '));
 }
@@ -43,26 +45,41 @@ function openStores() {
         <p>${detail}</p></div>
       <small>${hint}</small>
     </section>`;
+  const cargo=!dock && M.manifest(s);
+  const cabin=q.fan?'Fan running':'Fan offline';
+  const bonus=q.coffee?'Espresso · +25 for '+duration(q.coffee)+'. ':'';
+  const morale=(q.reasons.join(' · ')||'Comfortable')+'. '+bonus+
+    (dock?'Shore leave. No repair delay.':q.delay?'Hand repairs take '+q.delay+' extra min per step.':'Normal repair pace.');
+  const label=!cargo?.service?'Dry freight':!cargo.good?'All crates lost':
+    cargo.cold?'Cold · '+duration(cargo.nextLoss)+' of insulation left':'Warming · next loss in '+duration(cargo.nextLoss);
   $('storeContents').innerHTML=
+    (cargo?'<section class="manifest">'+cargoIcon(cargo.job)+'<div><b>'+cargo.name+' · '+cargo.good+'/'+cargo.units+'</b><p>'+label+'</p><p>'+cargo.port+' · '+cargo.pay+' cr remaining</p></div></section>':'')+
+    meter('fan','Morale',q.morale+'%',q.morale,cabin+' · '+q.temp+' °C',morale)+
     meter('purifier','Clean water',q.water+' / '+q.capacity+' ml',100*q.water/q.capacity,water,
       q.filtering?'Purifier running. A double espresso draws '+q.cup+' ml.':serviceHint('purifier'))+
     meter('fridge','Fresh meals',q.meals+' of '+q.total,100*q.meals/q.total,food,foodHint)+
-    '<p class="storesFoot">'+(dock?'Shore power and dock rations. Ship reserves hold until departure.':
-      q.delay?'I’m running on fumes. Hand repairs take '+q.delay+' extra min per step.':
-      'One extra minute per repair step for an empty tank, another if I lose the last meal.')+'</p>'+
+    '<p class="storesFoot">At '+q.hot+' °C I slow down. Each 25 points of morale lost costs one minute per repair step in flight. Espresso helps for an hour.</p>'+
     (dock && (q.water<q.capacity || s.stores.warm)?B('Restock at dock · free','resupply','class="primary"'):'');
   $('stores').showModal();
+  $('stores').scrollTop=0;
 }
 $('storesToggle').onclick=openStores;
 
 // Predict the same long step the model will commit. Never tick on a repaint.
-function forecast(type) {
+function forecast(type,job) {
   // execute works on a copy. A blocked departure has no projected losses.
   let next;
-  try {next=M.execute(s,{type}).state;} catch {return '';}
+  try {next=M.execute(s,{type,job}).state;} catch {return '';}
   const minutes=next.time-s.time;
   const q=M.supplies(s),after=M.supplies(next);
   const changes=[];
+  if(type==='voyage' && s.cargo) {
+    const r=next.receipt;
+    changes.push(r.good+'/'+r.units+' accepted · '+r.pay+' cr');
+  }
+  if(type==='rest' && s.cargo && M.manifest(next).good<M.manifest(s).good)
+    changes.push(M.manifest(next).good+' cargo left');
+  if(after.morale<q.morale && !next.docked) changes.push('morale '+after.morale+'%');
   if(after.water<q.water) changes.push(after.water?after.water+' ml left':'tank empty');
   const lost=q.meals-after.meals;
   if(lost) changes.push(lost===1?'one meal spoils':lost+' meals spoil');
@@ -78,7 +95,11 @@ function storeNotice(before,after,delay) {
   if(a.water && !b.water) lines.push('The clean water tank ran dry.');
   else if(a.filtering!==b.filtering) lines.push(b.filtering?'I hear the purifier running again.':b.water?'On tank water. '+duration(b.dryIn)+' of flight left.':'The purifier stopped.');
   else if(!b.filtering && a.dryIn>30 && b.dryIn<=30) lines.push('Only '+duration(b.dryIn)+' of water left.');
-  if(delay) lines.push('Low supplies · +'+delay+' min.');
+  if(a.fan!==b.fan) lines.push(b.fan?'I can feel the air moving again.':'Fan off. The cabin will heat up in flight.');
+  if(b.morale!==a.morale && !after.docked) lines.push('Morale '+b.morale+'% · '+(b.reasons.join(' · ')||'Comfortable')+'.');
+  if(before.cargo && !before.docked && !after.docked && M.manifest(before).good>M.manifest(after).good)
+    lines.push('Lost cargo. '+M.manifest(after).good+' crates still good.');
+  if(delay) lines.push('Morale · +'+delay+' min.');
   else if(b.delay>a.delay) lines.push('Hand repairs now take '+b.delay+' extra min.');
   return lines.join(' ');
 }

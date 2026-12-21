@@ -27,14 +27,28 @@ The tutorial starts in **Follow play** and updates as you select equipment, open
 - After delivery, buy a **Voltmeter** or **Flathead** and take the Halden contract. With the meter selected, tap two sockets or plugs to read between them. Leave the probes on and press **Test pulse** for a reading under load.
 - Use Tab and Enter to select parts and destinations, hold Space on screws and press Escape to cancel a selection. Toggle sounds in **Menu → Engineer settings**.
 
-### Galley stores
+### Life aboard
 
-Tap the **flight clock** to check the tank and fridge. The droplet and apple turn amber when a service stops or a meal spoils, then red when that supply runs out. Check the forecast before resting, continuing a voyage or taking a contract. Only time spent on actions in flight counts toward depletion. Reading, closing the game and spending time in port are safe.
+Tap the **flight clock** to check morale, cabin temperature, the tank, fridge and any cargo. The droplet and apple turn amber when a service stops or a meal spoils, then red when that supply runs out. Check the forecast before resting, continuing a voyage or taking a contract. Only time spent on actions in flight counts toward depletion. Reading, closing the game and spending time in port are safe.
 
 - Without cooling, one of your three meals spoils every 90 minutes. Repairing the fridge pauses the countdown. Spoiled meals stay spoiled.
 - A full 600 ml tank lasts 2½ hours without filtration if you skip coffee. Repairing the purifier refills it over the next 75 flight minutes. The brewer needs at least 60 ml for a shot.
-- Each empty supply adds one minute per hands-on repair step. You can still finish the job and fly home.
+- An empty tank, the last meal spoiling, a broken or disconnected coffee machine and a cabin at 28 °C or higher each cost 25 morale. Every 25 points lost adds one minute per hands-on repair step in flight. Espresso offsets one penalty for an hour.
+- Losing the fan heats the cabin by 1 °C every ten flight minutes. A working fan cools it twice as fast. Dock air brings the cabin back to 22 °C.
 - Return equipment from the Workshop, secure its hardware and restore power to get it working again. In port, choose **Restock** to replace food and water for free. Check the appliances before leaving. Restocking leaves them as you found them.
+
+### Contracts and the Outfitter
+
+After the first delivery, choose **Contracts** for a run or **Outfitter** to buy tools, motors, a patch lead, an adapter or a cargo freezer. Spares go into the pouch. Fit them by hand. The freezer appears on the Workshop floor and has a serviceable compressor drive. Stock is limited to one of each item on this ship.
+
+| Delivery | Requirement | Payment for each intact crate |
+| --- | --- | --- |
+| Frozen seed stock to Halden | Insulated for 90 minutes without the Galley fridge | 10 × 30 cr |
+| Fresh produce to Orchard Ring | Working Galley fridge | 8 × 25 cr |
+| Frozen medicines to Iona Clinic | Working Workshop freezer | 6 × 60 cr |
+| Machine parts to Kepler Yard | Dry freight, no cooling needed | 6 × 15 cr |
+
+Halden continues the story. The other jobs are repeatable. Check the contract warning before leaving. If the cabin overheats on the first hour of a food or medicine run, the compressor breaker trips. The flight clock shows how long the cargo can stay warm. Getting cooling back saves the remaining crates. Before continuing, check the forecast for the number the customer will accept and the payment.
 
 ### Try the shortcut
 

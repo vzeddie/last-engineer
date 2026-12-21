@@ -136,7 +136,7 @@ const deckArt={
   // The last three Workshop slots are reserved for relocated donors.
   fixtures:{
     Engineering:{engine:[256,151,109,97]},
-    Workshop:{bench:[353,181,64,101],tester:[414,161,63,61],
+    Workshop:{freezer:[157,248,80,64],bench:[353,181,64,101],tester:[414,161,63,61],
       fridge:[79,208,61,107],purifier:[146,166,60,75],fan:[205,129,60,60]},
     Galley:{purifier:[98,157,63,81],fridge:[267,171,64,112],coffee:[394,158,58,56]},
     Quarters:{fan:[85,165,56,53],bed:[361,270,153,89]}
@@ -166,6 +166,7 @@ const deckArt={
       Engineering:'M246 36 L322 65 V176 L246 147 Z',
       bench:'M321 118 L344 102 L353 82 Q376 81 380 107 L366 119 L354 113 L348 130 L385 143 V180 L351 172 L341 180 L329 173 L331 151 L321 145 Z',
       tester:'M389 111 L411 105 L441 116 V151 L422 158 L389 147 Z',
+      freezer:'M119 200 L164 184 L195 196 V230 L150 247 L119 233 Z',
       door:'M321 205 H347 V238 H321 Z',
       fridge:'M48 120 Q49 107 78 101 L107 107 V194 L61 210 L48 205 Z',
       purifier:'M119 119 L133 97 L159 91 L171 100 V152 L140 168 L119 154 Z',
@@ -256,6 +257,25 @@ const deckArt={
         }
         this.lamp(ctx,290,66,!live?'#ff622d':s.running?'#84dfae':'#ffb94a',
           !live || s.running?1:.5+.4*Math.sin(tick*.32));
+      }
+      if(id==='freezer' && freezerImage.complete) {
+        ctx.save();
+        ctx.shadowColor='#110804';
+        ctx.shadowBlur=5;
+        ctx.shadowOffsetY=3;
+        ctx.drawImage(freezerImage,x-w/2,y-h);
+        ctx.restore();
+        // Warm spill from the shelf lamp fades towards the deck.
+        ctx.save();
+        ctx.clip(new Path2D(this.outlines.Workshop.freezer));
+        const spill=ctx.createLinearGradient(x-29,y-h,x+18,y);
+        spill.addColorStop(0,'#ec8c303a');
+        spill.addColorStop(.38,'#391a0d50');
+        spill.addColorStop(1,'#14060491');
+        ctx.fillStyle=spill;
+        ctx.fillRect(x-w/2,y-h,w,h);
+        ctx.restore();
+        this.lamp(ctx,x-24,y-35,M.donorOffline(s,id)?'#ff662d':'#93f5ed',.85,2);
       }
       if(id==='fan' && !offline) this.rotor(ctx,tick);
       if(id==='purifier' && !offline) {
