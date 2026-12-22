@@ -110,6 +110,8 @@ test('Pages build serves voyage, disclosure and trial under the project prefix',
   assert.match(await page.innerText('#entries'), /Cabin fan/);
   await page.getByRole('link', { name: /Return to voyage/ }).click();
   await page.waitForURL(home);
+  assert.ok(await page.isVisible('#beginWatch'));
+  await click('Skip');
   await click('Menu');
   await page.getByRole('link',{name:/Classic voyage/}).click();
   await page.waitForURL(home+'classic.html');
