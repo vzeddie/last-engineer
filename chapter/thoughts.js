@@ -21,7 +21,7 @@ lessons.coldchain=['Cold chain','Halden wants frozen seed stock for their hydrop
 lessons.meter=['The voltmeter','Red probe, black probe. It reads the difference between two points. Across the motor, that’s what the motor gets. Along one wire, it’s what the wire itself uses up. With nothing flowing, a wire uses up nothing.'];
 topicList.splice(topicList.indexOf('finish'),0,'coldchain','meter');
 topicPicker.replaceChildren(new Option('Follow play','auto'),...topicList.map((key,i)=>new Option((i+1)+' · '+lessons[key][0],key)));
-lessons.close[1]='I’ll seat the inner cover and tighten its screws, then do the same on the outside. After that I can reconnect power and try the starter.';
+lessons.close[1]='I’ve taken this thing apart twice before. This time I’ll test the pump while it’s open. If the flow holds steady, I’ll bolt down the drive and close up.';
 
 function liveLesson() {
   const host=u.focus;
@@ -42,8 +42,7 @@ function liveLesson() {
   const m=M.motorAt(s,host);
   if(!m) return host==='pump' && bag().some(k=>D[k].kind==='motor' && k!=='old')?'fit':'salvage';
   if(host!=='pump'||m==='old') return 'detach';
-  if(!s.mounts[host].every(Boolean)) return 'fit';
-  return Object.values(s.edges).filter(e=>e.from && e.to===m).length===2?'close':'wire';
+  return M.complete(s,host)?'close':'wire';
 }
 
 function explain(key) {
@@ -102,6 +101,8 @@ function explain(key) {
       'Green crust on the contact face. My new flathead could scrape that back to bright metal.':
       'Green crust on the contact face. With a flat blade I could scrape it clean. Without one, this lead is finished.';
     if(u.bench?.measuring) return 'The calipers give me the shaft diameter. I’ll compare it with the bore before I try to fit it.';
+    if(u.bench?.result && u.fixture && D[u.fixture].kind==='motor' && /RPM/.test(u.bench.result))
+      return 'It spins on the bench. That’s with nothing on the shaft. The real test is whether it can keep fuel moving.';
     if(u.fixture && D[u.fixture].kind==='motor' && !u.held && !u.bench?.result) {
       if(!u.bench?.red || !u.bench?.black) return 'The clips are on the mat. I’ll snap both onto the motor, then check the voltage on the dial.';
       return 'Both leads are on. I’ll match the supply to the nameplate and try the red switch.';
@@ -119,6 +120,9 @@ function explain(key) {
       'I can trace a circuit, but I can’t tell the rating just by looking. I’ll check the catalog first.';
     return lessons.bench[1];
   }
+  if(h==='fan' && c.open && id==='fan' && M.motorAt(s,h)==='air' && !u.held &&
+     M.availableFacts(s,'pump').some(f=>f.key==='Drive frame') && !M.availableFacts(s,'air').length)
+    return 'That bracket looks familiar. I should check the stamp on the motor.';
   if(key==='meter') {
     const m=/Meter (.+?) → (.+?): (-?[\d.]+) V/.exec(u.cue);
     if(!m) return (s.probes||[]).length===1?'And the black probe on something else.':lessons.meter[1];
@@ -140,6 +144,11 @@ function explain(key) {
   if(u.held && s.parts[u.held.id].loc===h && D[id].kind==='coupler') return 'Two different bores. Four millimetres on one end and five on the other. That little brass adapter might be worth more to me than the motor.';
   if(u.held && s.parts[u.held.id].loc===M.trays(h)) return 'I’ll tap the pouch to pack this, or leave it right here. I can come back for it later.';
   if(u.held && s.parts[u.held.id].loc==='pouch') return 'I can drop this on the tray or tap the spot it belongs in.';
+  if(h==='pump' && id==='old' && c.open && s.parts.old.loc==='pump' && !s.lastFailure)
+    return 'Dark varnish on the windings. Smells burnt, too. I’ll try the pump’s test supply before I pull this motor.';
+  if(h==='fan' && id==='air' && c.open && s.parts.air.loc==='fan' &&
+     M.availableFacts(s,'pump').some(f=>f.key==='Drive frame'))
+    return 'R series. Same frame as the pump. The fuel stays behind that magnetic coupling, but can this thing turn it under load?';
   if(s.lastFailure && h==='engine' && !c.open && !s.isolated.engine) return reconsider(s.lastFailure);
   if(s.lastFailure && h==='pump' && c.open && !u.held && M.motorAt(s,h)) {
     if(s.drive.pump!=='old') return reconsider(s.lastFailure);
@@ -164,14 +173,16 @@ function explain(key) {
     if(c.screws.every(x=>!x)) return 'That’s all the screws loose. I can lift the cover by its handle now.';
     return 'The screws stay in the cover. I’ll hold the Phillips on each one until it backs out, then lift the panel.';
   }
+  if(h==='engine' && id==='reg') return power!=='live'?'I can’t check the board with the bus off. At least there’s no scorching.':'Green light on the board. No scorch marks. That tells me it has power, at least.';
+  if(h==='engine' && id==='filter') return 'I can see right through the filter bowl. No sludge, no flakes of rust. What else could stop the flow?';
   if(h==='engine' && !s.covers.pump.open && s.covers.pump.screws.includes(false)) return 'I’ve left the inner panel loose. Better get back in there and tighten it.';
+  if(h==='engine' && id==='pump' && s.chapter===2 && M.motorAt(s,'pump') && !s.covers.pump.open) return 'Warm, but no scorch marks this time. I’ll check the drive under load.';
   if(h==='engine' && id==='pump' && s.drive.pump!=='old') return s.covers.pump.open?
     'I left the circulation assembly open. I’ll go back in and pick up where I left off.' :
     'The circulation cover’s in place. I can go back in if I’ve missed something.';
   if(h==='engine' && id==='pump') return 'Warm housing. Burnt smell. I’ll pin that service plate for comparison, then take a closer look inside the circulation assembly.';
   if(key==='clues' || key==='compare') return lessons[key][1];
   if(power==='live' && M.complete(s,h) && key==='detach') return 'Still live. The last time I pulled positive first on this ship, I welded a spanner to the casing. Negative off first. Or I could just isolate it.';
-  if(power==='live' && M.complete(s,h) && key==='fit') return 'The circuit’s live and my driver would be right beside the positive contact. Best isolate before I touch that mount.';
   if(h==='purifier' && s.coupling[h] && key==='detach' && id===h) return 'That little brass sleeve has two sizes stamped on it. A 4 mm motor turning a 5 mm shaft. I might want the adapter even if I leave the motor here.';
   if(key==='wire' && power==='live') {
     const connected=Object.values(s.edges).filter(e=>e.host===h && e.to);
@@ -179,13 +190,23 @@ function explain(key) {
     if(connected.some(e=>e.from==='plus')) return 'Positive seated. Return goes on last.';
   }
   if(key==='close' && h==='pump') {
-    if(u.cue.startsWith('Flow steady')) return 'There it is. Fuel moving through the line. I’ll button up both covers before I try the starter.';
-    return 'I could close this up now. Or give it a test pulse under load while I can still see the shaft.';
+    const loose=s.mounts.pump.some(tight=>!tight);
+    if(u.pumpProved) {
+      if(loose && s.mounts.pump.some(Boolean) && power!=='live') return 'One bolt left. Almost there.';
+      if(loose) return power==='live'?'There’s the flow. I’ll isolate the bus before I bolt the motor down.':
+        'There it is. Fuel moving through the line. Time to bolt the motor down and put the covers back.';
+      return 'There it is. Fuel moving through the line. I’ll button up both covers before I try the starter.';
+    }
+    if(loose && power==='live') return 'The cradle can hold it for a test pulse. I’ll isolate the bus before I go near the bolts.';
+    if(loose && s.mounts.pump.some(Boolean)) return 'One bolt left. The spring cradle only holds for a quick test.';
+    return loose?'I’ll test the pump before I close it up. The spring cradle holds the motor for a pulse, even with the bolts loose.':
+      'That feels snug. I’ll test the pump under load while I can still see it turn.';
   }
   if(h==='pump' && key==='wire' && !s.coupling[h]) {
     const measured=M.availableFacts(s,s.drive.pump).find(f=>f.key==='Shaft diameter');
     if(measured && measured.value!==D.pump.shaft+' mm') return 'The motor shaft is '+measured.value+', the pump takes '+D.pump.shaft+' mm. I’ll need something that can grip both. What was on that motor when I found it?';
   }
+  if(h==='pump' && key==='wire' && !s.mounts.pump.some(Boolean)) return 'The cradle clicked in. I can wire it up and test it right here. Positive first, then the return.';
   if(key==='close') return 'The inner cover’s on. Time to seat this outer panel and tighten the screws.';
   if(key==='salvage') {
     if(h==='pump' && contents(M.trays(h)).some(k=>D[k].kind==='motor' && k!=='old')) return 'I can try one of these motors in the empty mount. I’ll check the shaft and terminals too.';

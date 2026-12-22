@@ -942,3 +942,60 @@ test('rebuilding both Galley services with paid spares reopens produce contracts
   v.doIt('depart',null,{job:'food'});
   assert.equal(M.manifest(v.s).good,8);
 });
+
+test('pump test cradle holds a loose motor only for the pulse and checks the real circuit',()=>{
+  const v=voyage();
+  v.open('engine');
+  v.open('pump');
+  M.observe(v.s,'pump');
+  assert.match(M.availableFacts(v.s,'pump').find(f=>f.key==='Pump head').value,/sealed/i);
+  v.end('pump','en');
+  v.end('pump','ep');
+  v.turnAll('pump','mount');
+  v.lift('pump','old');
+  assert.match(v.doIt('pulse','pump'),/empty/);
+  v.travel('Quarters');
+  M.observe(v.s,'air');
+  assert.equal(M.availableFacts(v.s,'air').length,0);
+  v.open('fan');
+  M.observe(v.s,'air');
+  const facts=M.availableFacts(v.s,'air');
+  assert.equal(facts.find(f=>f.key==='Drive frame').value,
+    M.availableFacts(v.s,'pump').find(f=>f.key==='Drive frame').value);
+  assert.ok(!facts.some(f=>f.key==='Rated torque'));
+  v.end('fan','an');
+  v.end('fan','ap');
+  v.turnAll('fan','mount');
+  v.doIt('lift','fan',{id:'air',dest:'pouch'});
+  v.travel('Engineering');
+  v.doIt('install','pump',{id:'air'});
+  v.end('pump','ep','minus');
+  assert.match(v.doIt('pulse','pump'),/circuit is open/);
+  v.end('pump','en','plus');
+  assert.match(v.doIt('pulse','pump'),/backwards/);
+  v.end('pump','en');
+  v.end('pump','ep');
+  v.end('pump','ep','plus');
+  v.end('pump','en','minus');
+  for(const count of [0,1]){
+    if(count) v.turn('pump','mount',0);
+    const before=structuredClone(v.s);
+    const output=v.doIt('pulse','pump');
+    assert.match(output,/Flow steady/);
+    const speed=Number(output.match(/(\d+) RPM/)[1]);
+    assert.ok(speed>=M.def.pump.rpm && speed<M.def.air.rpm);
+    assert.equal(v.s.running,false);
+    assert.equal(v.s.parts.air.bolts,count);
+    for(const key of ['covers','mounts','isolated','edges']) assert.deepEqual(v.s[key],before[key]);
+    assert.match(v.doIt('pulse','pump'),/Flow steady/);
+  }
+  v.doIt('isolate','pump');
+  assert.match(v.doIt('pulse','pump'),/Flow steady/);
+  assert.match(v.doIt('start'),/covers/i);
+  v.doIt('close','pump');
+  v.turnAll('pump','cover');
+  v.doIt('close','engine');
+  v.turnAll('engine','cover');
+  assert.match(v.doIt('start'),/shifts/);
+  assert.equal(v.s.running,false);
+});

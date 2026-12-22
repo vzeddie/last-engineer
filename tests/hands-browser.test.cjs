@@ -85,6 +85,11 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await click('.hatch');
   assert.ok(await texture('.plate.engine'));
   await click('[data-module=pump]');
+  await click('[data-module=reg]');
+  assert.match(await p.innerText('#lessonBody'),/Green light/);
+  await click('[data-module=filter]');
+  assert.match(await p.innerText('#lessonBody'),/filter bowl/);
+  await click('[data-module=pump]');
   await act('pin:pump');
   await act('pump');
   await checkPumpLid(p);
@@ -154,11 +159,17 @@ test('a complete hands-on voyage by mouse, with real holds, plug pulls, tray, wo
   await click('[data-module=pump]');
   await drag('[data-piece=air]','[data-drop=mount]');
   assert.ok(await texture('.installed .motorSprite.air'));
-  await screws('mount',2);
   await drag(plug('ep'),'[data-drop="to:plus"]');
   await click(plug('en'));
   await click('[data-drop="to:minus"]');
   assert.equal((await state()).edges.ep.to,'air');
+  assert.match(await p.innerText('#lessonBody'),/test/i);
+  await act('pulse');
+  assert.match(await p.innerText('#cue'),/Flow steady/);
+  assert.match(await p.innerText('#lessonBody'),/bolt/i);
+  assert.equal((await state()).parts.air.bolts,0);
+  await screws('mount',2);
+  assert.match(await p.innerText('#lessonBody'),/both covers/);
   await act('close');
   await screws('cover',2);
   await act('back');
@@ -976,4 +987,37 @@ test('first watch supports reduced motion, mute, skip and replay from a saved ro
   assert.ok(await p.locator('#watchTrack').evaluate(el=>el.paused));
   assert.deepEqual(await state(),before);
   assert.ok(await p.locator('.plate.fridge').isVisible());
+});
+
+test('thought bubble dismisses one observation, respects tutorial preference and keeps controls reachable',async t=>{
+  const {p,click,state}=await open(t);
+  const initial=await state();
+  const visible=()=>p.isVisible('#guide');
+  assert.ok(await visible());
+  assert.ok(await p.locator('#lessonBody').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=18));
+  await click('#dismissThought');
+  assert.ok(!await visible());
+  assert.deepEqual(await state(),initial);
+  await click('[data-obj=engine]');
+  assert.ok(await visible());
+  await click('#dismissThought');
+  await click('[data-action=sheet]');
+  assert.ok(!await visible());
+  await click('#guideToggle');
+  assert.ok(await visible());
+  await click('#guideToggle');
+  await p.reload();
+  assert.ok(!await visible());
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await click('#guideToggle');
+  await click('#thoughtTopics');
+  await p.selectOption('#topics','close');
+  assert.match(await p.innerText('#lessonBody'),/test/i);
+  await p.selectOption('#topics','auto');
+  await click('#thoughtTopics');
+  for(const [width,height] of [[320,568],[740,350],[1440,900]]) {
+    await p.setViewportSize({width,height});
+    assert.ok(await p.locator('#guide').evaluate(el=>el.scrollWidth<=el.clientWidth && el.getAnimations({subtree:true}).length===0));
+    assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  }
 });

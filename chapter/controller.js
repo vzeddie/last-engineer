@@ -41,6 +41,10 @@ function perform(a) {
   if(['open','close','isolate','pulse'].includes(a.type)) u.selected=u.focus;
   const spins=a.type==='test' && u.cue.endsWith(' RPM');
   const testing=a.type==='start' || a.type==='pulse';
+  // Remember this quick test while tightening the same assembly. Any
+  // change to the drive or leads calls for a fresh observation.
+  if(a.type==='pulse') u.pumpProved=!s.lastFailure;
+  if(tripped || ['install','lift','end'].includes(a.type)) u.pumpProved=false;
   const arc=tripped && a.type!=='lift' && a.type!=='install' && a.group!=='cover';
   if(tripped) sound(arc?'arc':'blocked');
   else if(testing && s.lastFailure) sound('blocked');
@@ -104,7 +108,7 @@ function transition(update) {
   if(newLid && !oldLid) newLid.animate(lift,{duration:420,easing:'cubic-bezier(.2,.7,.3,1.15)',direction:'reverse'});
 }
 function enter(id) {
-  if(id!==u.focus) {s.probes=[];u.bench=null;}
+  if(id!==u.focus) {s.probes=[];u.bench=null;u.pumpProved=false;}
   u.focus=id;
   u.selected=id;
   u.mode='menu';
@@ -124,8 +128,8 @@ function serviceScene() {
   const switchText=tripped?'Tripped · Reset 6 min':power==='live'?'Live · Isolate':'Isolated · Reconnect';
   tools.innerHTML=B(switchText,tripped?'resetBreaker':'isolate',
     'class="breaker '+power+'" data-power="'+power+'"'+(host==='engine' && s.running?' disabled':''));
-  if(host==='pump' && c.open) tools.innerHTML+=B('Test pulse','pulse',
-    'class="pulse" title="Protected test under pump load"'+(tripped?' disabled':''));
+  if(host==='pump' && c.open) tools.innerHTML+=B('Test pump','pulse',
+    'class="pulse'+(M.complete(s,host) && !u.pumpProved?' primary':'')+'" title="Protected pulse under load. The spring cradle holds the motor for this test."'+(tripped?' disabled':''));
   if(c.open) tools.innerHTML+=B('Seat cover','close');
   if(host==='engine' && !c.open && power==='live') tools.innerHTML+=B(s.running?'Stop engine':'Try starter','start','class="primary"');
   if(['fridge','purifier','fan'].includes(host)) tools.innerHTML+=s.room==='Workshop'?

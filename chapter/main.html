@@ -15,7 +15,36 @@
       <button id="reset">Restart</button>
     </div>
   </header>
-  @@GUIDE@@
+  <div id="flightBar">
+    <div id="nav" class="row"></div>
+    <div class="row">
+      <button id="highlight" aria-pressed="false" aria-keyshortcuts="H" title="Highlight interactive items (H)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/>
+        </svg>Highlight</button>
+      <button id="roomZoom" aria-pressed="false">Zoom in</button>
+      <button id="guideToggle" aria-expanded="true" aria-controls="guide">Tutorial</button>
+    </div>
+  </div>
+  <aside id="guide" aria-label="Engineer’s thoughts">
+    <canvas id="speaker" width="144" height="144" aria-hidden="true"></canvas>
+    <div id="lessonText" aria-live="polite" aria-atomic="true">
+      <strong id="lessonTitle"></strong>
+      <span id="lessonBody"></span>
+    </div>
+    <div class="thoughtActions">
+      <button id="dismissThought" aria-label="Dismiss this thought" title="Dismiss this thought">×</button>
+      <button id="thoughtTopics" aria-label="Tutorial topics" aria-controls="topicControls" aria-expanded="false" title="Tutorial topics">
+        <svg width="21" height="19" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M11 5Q7 2 1 3V16Q7 15 11 18Q15 15 21 16V3Q15 2 11 5V18"/>
+        </svg>
+      </button>
+    </div>
+    <div id="topicControls" hidden>
+      <select id="topics" aria-label="Tutorial topic"></select>
+      <button id="nextLesson">Next</button>
+    </div>
+  </aside>
   <div id="milestone"></div>
   <div id="workspace">
     <div id="station">

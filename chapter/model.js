@@ -8,6 +8,8 @@ function createChapter(base,profiles) {
   Object.assign(D.water,{torque:.08});
   Object.assign(D.cold,{shaft:4,rpm:4200,a:8.5,torque:.36});
   D.collar.name='4 ↔ 5 mm shaft adapter';
+  // Standard dry-side cartridges. A frame stamp alone cannot predict performance.
+  for(const id of ['pump','old','air']) D[id].frame='R series · two-point';
   const catalog=dockCatalog(D);
   Object.assign(D,catalog);
   function powerState(s,host) {
@@ -45,11 +47,14 @@ function createChapter(base,profiles) {
   function evaluate(s) {
     const r=base.evaluate(s);
     const extra=circuit(s,'pump').reduce((sum,[id])=>sum+(s.parts[id].ohms||0),0);
-    if(!r.ok || !extra) return r;
+    if(!r.ok) return r;
     const d=D[motorAt(s,'pump')], V=r.voltage-r.current*extra, q=V/d.v;
     if(d.torque*q<D.pump.torque) return {ok:false,message:'Drive torque is inadequate under load.'};
-    if(d.rpm*q<D.pump.rpm) return {ok:false,message:'The pump turns too slowly to sustain circulation.'};
-    return {...r,voltage:V,rpm:d.rpm*q,torque:d.torque*q};
+    // A free-running RPM and a torque rating are separate limits. At the
+    // pump's working torque, cap shaft power at 80% of electrical input.
+    const rpm=Math.min(d.rpm*q,.8*V*r.current*60/(2*Math.PI*D.pump.torque));
+    if(rpm<D.pump.rpm) return {ok:false,message:'The pump turns too slowly to sustain circulation.'};
+    return {...r,voltage:V,rpm,torque:d.torque*q};
   }
   // Current during a protected pulse, with the solver's approximation. Zero when the
   // path is open, the winding is dead or protection would trip.
@@ -84,6 +89,10 @@ function createChapter(base,profiles) {
   }
   function facts(s,id) {
     const f=base.facts(s,id);
+    if(id==='reg' && powerState(s,'engine')!=='live') f[0].value='Bus disconnected. No visible scorching.';
+    if(D[id].frame) f.push({cat:'Structural',key:'Drive frame',source:'Stamped',value:D[id].frame});
+    if(id==='pump') f.push({cat:'Mechanical',key:'Pump head',source:'Service plate',
+      value:'Sealed fuel chamber · magnetic coupling · dry motor bay'});
     if(D[id].detail) {
       f[0].value=D[id].detail;
       f.push({cat:D[id].kind==='hose'?'Fluid':'Electrical',key:'Marking',source:'Stamped',value:D[id].mark});
@@ -317,18 +326,19 @@ function createChapter(base,profiles) {
     if(type==='pulse') {
       requireThat(host==='pump' && c.open,'I need the pump test port exposed.');
       requireThat(!s.trips.engine,'The breaker needs a reset before a test.');
-      // The protected test port supplies a momentary load independently of
-      // propulsion. Bypass only the starter's cover checks on a test copy.
+      // The spring cradle restrains the cartridge during a protected pulse.
+      // Represent its grip to the legacy solver only on the disposable test copy.
       const test=structuredClone(s);
       for(const cover of [test.covers.engine,test.covers.pump]) {
         cover.open=false;
         cover.screws.fill(true);
       }
+      const motor=motorAt(s,host);
+      if(motor) test.parts[motor].bolts=hardware[host].mount.length;
       const result=evaluate(test);
       s.time++;
       s.lastFailure=result.ok?null:result.message;
       let outcome=result.ok?'Flow steady · '+Math.round(result.rpm)+' RPM under load.':result.message;
-      const motor=motorAt(s,host);
       const value=(motor?D[motor].name:'Empty mount')+' · '+outcome;
       const key='Last pump test';
       if(s.facts.findLast(f=>f.id===host && f.key===key)?.value!==value) {

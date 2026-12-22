@@ -20,6 +20,10 @@ The hands-on voyage embeds AI-generated WebP sheets in the standalone build. The
 
 Check the layout with a loaded pouch, the meter equipped and a long log on a phone. Check animated and reduced-motion travel, especially the latched shortcut, after editing door or crew art.
 
+## Engineer’s thoughts
+
+The hands-on guide crops the tinted crew sprite from the deck for its portrait. Keep the animated text separate from the fixed close and book buttons. Desktop service views put the bubble over the observation sheet in the right column. Narrow layouts place it above the controls. Measure the deck camera after the thought wraps to preserve a phone’s zoom and pan. Reduced motion disables both entry and bobbing. Check a dismissed thought, the saved Tutorial switch and manual topic selection independently.
+
 ## Service views
 
 Service close-ups combine WebP artwork, SVG leads and HTML controls with shared coordinates for artwork, ports and hit regions. Screws show hold progress and a raised loose state. Plugs can be pulled by either end. Live positive contacts glow amber, the bus shows its state in text, and the shaft adapter has visibly different bores stamped with their sizes. Test pulses and faults give visual feedback alongside text and optional sound.

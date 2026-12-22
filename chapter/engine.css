@@ -58,3 +58,17 @@
   .engine[data-bus=live][data-running=false]::before {animation:faultLamp 1.4s ease-in-out infinite alternate}
   @keyframes faultLamp {to{opacity:.15}}
 }
+
+/* Shared frame stamps are part of the hardware, independent of Highlight. */
+.plate.pump .driveStamp {
+  position:absolute;white-space:nowrap;bottom:2.7%;left:46.5%;translate:-50% 0;
+  color:#402412;font:900 1.95cqw/1.25 monospace;letter-spacing:.05em;padding:.1em 1.1em;
+  border:.15cqw solid #50321b;border-radius:.45cqw;pointer-events:none;
+  background:radial-gradient(circle at 5% 52%,#462711 .25cqw,transparent .36cqw),
+    radial-gradient(circle at 95% 52%,#462711 .25cqw,transparent .36cqw),linear-gradient(150deg,#c98d50,#f1c783 42%,#a56c3d);
+  box-shadow:0 .18cqw .32cqw #180c06,inset 0 .17cqw #ffe2aa99;
+}
+.plate:is(.pump,.fan) .installed .motorSprite:is(.air,.old)::before {
+  content:'R';position:absolute;top:59%;left:41%;translate:-50% 0;
+  color:#47240e;font:900 6.4cqw/1 monospace;text-shadow:0 .38cqw #ffda85;
+}
