@@ -6,6 +6,8 @@ A discovery-first, cozy hard-SF engineering adventure. Salvage working machinery
 
 [Play the hands-on voyage](https://vzeddie.github.io/last-engineer/). Investigate the engine failure, try a repair and deliver the cargo. Selecting equipment opens its service view and records what the engineer can see. Choose a dim room or its navigation button to walk there. Reduced motion skips travel animation and keeps the same travel costs.
 
+On a new voyage, choose **Begin watch** to hear the engine wind down or **Skip** to start in Engineering. Use **Menu → Replay opening** from an existing save. The [illustrated ship reference](docs/MERIDIAN.md) shows how the four rooms connect.
+
 **Returning players** can resume their previous save in [Classic voyage](https://vzeddie.github.io/last-engineer/classic.html) from **Menu**. The hands-on voyage, Classic and [assembly trial](https://vzeddie.github.io/last-engineer/assembly/) have independent browser saves. Menu also includes settings, help and a JSON save export. **About** includes build details, AI disclosure, release notes and a standalone HTML download. The download starts separately. Cloud sync and save import are unavailable.
 
 ### Learning the controls

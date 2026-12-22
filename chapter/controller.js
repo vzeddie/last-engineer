@@ -8,6 +8,7 @@ const contents=loc=>Object.keys(s.parts).filter(k=>s.parts[k].loc===loc);
 const bag=()=>contents('pouch');
 let s;
 try { s=JSON.parse(localStorage.getItem(saveKey)); } catch {}
+const firstVisit=!s;
 s=M.resume(s);
 function view() {
   return {focus:s.focus||null,selected:s.focus||null,mode:'menu',held:null,cue:''};
@@ -365,7 +366,10 @@ $('settingsClose').onclick=()=>{
 };
 $('reset').onclick=()=>{
   if(!confirm('Restart the hands-on voyage and clear its notebook?')) return;
+  const soundOn=s.sound;
   s=M.fresh();
+  s.sound=soundOn;
   u=view();
   render();
+  firstWatch.show();
 };

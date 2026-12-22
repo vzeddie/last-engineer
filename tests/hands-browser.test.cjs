@@ -8,7 +8,7 @@ const cwd=resolve(__dirname,'..');
 execFileSync(process.execPath,['pages/build.mjs'],{cwd});
 const html=readFileSync(resolve(cwd,'site/index.html'),'utf8');
 
-async function open(t,mobile=false) {
+async function open(t,mobile=false,opening=false) {
   const browser=await chromium.launch({executablePath:existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined});
   const p=await browser.newPage({viewport:mobile?{width:360,height:760}:{width:1280,height:900},hasTouch:mobile,isMobile:mobile,
     reducedMotion:mobile?'reduce':'no-preference'});
@@ -20,6 +20,7 @@ async function open(t,mobile=false) {
   await p.goto('http://ship.test/');
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('meridian.hands.v1')));
   const click=sel=>p.locator(sel).first()[mobile?'tap':'click']();
+  if(!opening) await click('#skipWatch');
   const act=a=>click('[data-action="'+a+'"]');
   const point=async sel=>{
     const target=p.locator(sel).first();
@@ -925,4 +926,54 @@ test('touch dock handles cargo restrictions, freezer service, projected losses a
   await act('buy:spareCold');
   assert.equal((await state()).parts.spareCold.loc,'pouch');
   assert.ok(await p.locator('#port').evaluate(el=>el.scrollWidth<=el.clientWidth));
+});
+
+test('first watch plays inside Engineering and ends at the same untouched save',async t=>{
+  const {p,click,state}=await open(t,false,true);
+  const before=await state();
+  assert.ok(await p.locator('#watch').isVisible());
+  assert.ok(await p.locator('#watchTrack').evaluate(el=>el.paused));
+  await click('#beginWatch');
+  await p.waitForFunction(()=>document.querySelector('#watchTrack').currentTime>.1);
+  const signature=()=>p.locator('#watchRoom').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.reduce((sum,x)=>sum+x,0));
+  const first=await signature();
+  await p.waitForTimeout(615);
+  assert.notEqual(await signature(),first);
+  await p.waitForSelector('#watch[data-phase="quiet"]',{timeout:12000});
+  assert.match(await p.innerText('#watchThought'),/watch ticking/);
+  await p.waitForSelector('#watch',{state:'hidden'});
+  assert.deepEqual(await state(),before);
+  assert.ok(await p.locator('#watchTrack').evaluate(el=>el.paused));
+  await click('[data-obj=engine]');
+  assert.equal((await state()).facts[0].id,'engine');
+  await p.reload();
+  assert.ok(!await p.locator('#watch').isVisible());
+  assert.ok(await p.locator('.plate.engine').isVisible());
+});
+
+test('first watch supports reduced motion, mute, skip and replay from a saved room',async t=>{
+  const {p,click,state}=await open(t,true,true);
+  await p.setViewportSize({width:320,height:630});
+  assert.ok(await p.locator('#watch').evaluate(el=>el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight));
+  await click('#watchSound');
+  await click('#beginWatch');
+  assert.equal(await p.locator('#watchTrack').evaluate(el=>el.muted),true);
+  const still=()=>p.locator('#watchRoom').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.reduce((sum,x)=>sum+x,0));
+  const frame=await still();
+  await p.waitForTimeout(360);
+  assert.equal(await still(),frame);
+  await click('#skipWatch');
+  assert.equal((await state()).sound,false);
+  await click('[data-room=Galley]');
+  await click('[data-obj=fridge]');
+  await p.reload();
+  const before=await state();
+  await p.getByRole('button',{name:'Menu',exact:true}).tap();
+  await click('#replayWatch');
+  assert.equal(await p.locator('#watchSound').getAttribute('aria-pressed'),'false');
+  await click('#beginWatch');
+  await p.keyboard.press('Escape');
+  assert.ok(await p.locator('#watchTrack').evaluate(el=>el.paused));
+  assert.deepEqual(await state(),before);
+  assert.ok(await p.locator('.plate.fridge').isVisible());
 });

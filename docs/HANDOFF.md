@@ -4,6 +4,8 @@ The Last Engineer is an original, browser-first engineering adventure set aboard
 
 The hands-on build uses an illustrated deck, a canvas tool roll and paper observation sheets. Select the Phillips from the roll below the machine. The equipped tool moves above the service view. Select it there to put it away. Roll up and Hide sheet give the work more space. These controls only change the view. Start with the current build and the review questions below. Use the linked design and architecture docs for details.
 
+A new hands-on voyage opens with a skippable 12-second scene in Engineering. **Menu → Replay opening** plays it from any save. See [Meridian from inside](MERIDIAN.md) for the illustrated deck and timing cues.
+
 ## Which build to play
 
 | Build | Entry point | Purpose |

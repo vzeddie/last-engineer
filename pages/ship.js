@@ -1,6 +1,7 @@
 // The room canvases share one deck coordinate space, including the walkways.
 const deck = {Engineering:[500,184], Workshop:[230,319], Galley:[770,319], Quarters:[500,454]};
 const world = (room,x,y) => [deck[room][0]+x-240, deck[room][1]+y-182];
+const startingPlate = [240,258];
 const midpoint = (a,b) => a.map((n,i)=>(n+b[i])/2);
 const shortcut = M.doors.find(d=>d.shortcut);
 // A door set into a furnished wall has one shared threshold for both directions.
@@ -249,7 +250,7 @@ function scene(art) {
   };
 
   if(!actor || actor.owner!==u) {
-    const [x,y]=world(s.room,240,258);
+    const [x,y]=world(s.room,...startingPlate);
     actor={room:s.room,owner:u,x,y,face:1};
     walk=null;
   }
