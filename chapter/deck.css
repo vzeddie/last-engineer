@@ -24,7 +24,7 @@ main:not(.servicing) #scene {
 #scene .pixelRoom.traveling {transform:var(--route)!important}
 main:not(.servicing) #context {position:absolute;right:0;top:0;margin:0;max-height:100%;overflow:auto;width:min(380px,100%);pointer-events:auto}
 main:not(.servicing) #cue {position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;background:#07111de6;padding:4px 10px;border-radius:5px;text-align:center}
-main:not(.servicing) #guide {grid-area:thought;justify-self:center;margin:0;width:min(100%,980px);max-height:26dvh;overflow:auto;background:linear-gradient(115deg,#27201ff5,#111c2df2);box-shadow:0 3px 16px #0008}
+main:not(.servicing) #guide {grid-area:thought;justify-self:center}
 main:not(.servicing) #milestone {grid-area:status;justify-self:center;flex-wrap:wrap;max-height:26dvh;overflow:auto;gap:6px;padding:8px}
 main:not(.servicing) #tools,main:not(.servicing) #storage {display:none}
 @media(max-width:1150px) {
@@ -52,7 +52,6 @@ main:not(.servicing) #tools,main:not(.servicing) #storage {display:none}
   main:not(.servicing) #flightBar>.row:last-child {flex:none}
   main:not(.servicing) header #notebook {font-size:0;padding:5px 9px}
   main:not(.servicing) #notebook:before {margin:0;font-size:14px}
-  main:not(.servicing) #guide #lessonText {font-size:13px;flex-basis:280px}
 }
 
 /* Keep equipment names available to assistive technology. */

@@ -153,5 +153,6 @@ function drive(host) {
     return `<b class="anchor probe ${i?'black':'red'}" style="${at(x+36,y-36,44,44)}" role="img"
       aria-label="${i?'Black':'Red'} probe on ${M.points[point]}">${i?'−':'+'}</b>`;
   }).join('');
+  if(pump) html+='<span class="driveStamp" aria-hidden="true">R · MAG DRIVE</span>';
   return html+links.map(a=>a[0]).join('')+links.map(a=>a[1]).join('')+probes;
 }

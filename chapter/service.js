@@ -134,7 +134,7 @@ function createService(base,drivers,profiles=shipAssemblies()) {
       p.bolts=0;
       p.loc=host;
       s.time+=3;
-      return 'Motor seated in mount. Secure the bolts.';
+      return host==='pump'?'Test cradle engaged. Connect the leads for a test pulse.':'Motor seated in mount. Secure the bolts.';
     }
     check(D[id].kind==='coupler' && !s.coupling[host] && motorAt(s,host),'I need an exposed motor shaft.');
     check(fits(s,host,id),'Those bores don’t match the shafts.');

@@ -16,11 +16,7 @@ main>header h1 {font:800 clamp(16px,1.6vw,28px) system-ui;letter-spacing:.04em;m
 #tools .tripped {background:#7a2c1b}
 #tools [data-action=roll] {margin-left:auto}
 #tools:not(:empty) {margin:7px 0}
-#guide {padding:6px 12px;background:linear-gradient(90deg,#26201ded,#141c26c9);border-left:2px solid #fdaf61;gap:5px}
-#guide #lessonText {font:italic clamp(15px,1.2vw,20px)/1.32 Georgia,serif;max-width:none}
-#guide :is(select,button) {font-size:12px;padding:4px;background:#131b21;color:#d9bd91;border:1px solid #766856}
 #guide option,#category option,#noteList option {background:#172331;color:#ffe6bf}
-#guide .row {gap:3px}
 #cue {font:500 clamp(13px,1vw,17px)/1.4 system-ui;color:#dfcaac;padding:4px 0}
 #milestone:not(:empty) {background:linear-gradient(95deg,#051924ed,#143128ee),var(--orbit) right center/cover;border:1px solid #598773;color:#a7efd0;font:15px monospace;padding:16px}
 #scene:has(.pixelRoom) {border:none;background:none;margin:auto;max-width:min(100%,123vh)}
@@ -89,8 +85,6 @@ dialog::backdrop {background:#030810cc;backdrop-filter:blur(4px)}
   main>header .row {width:100%}
   #clock {font-size:13px;margin-right:auto}
   :is(main>header,#flightBar,#tools,#milestone) button {font-size:12px;padding:6px}
-  #guide #lessonText {font-size:14px}
-  #guide {padding:5px 8px}
   #nav {font-size:13px}
   #tools [data-action=roll] {margin:0}
   #storage {grid-template-columns:21% 1fr}
