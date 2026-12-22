@@ -208,7 +208,42 @@ const deckArt={
       fan:'M176 68 L236 49 V155 L199 169 L176 161Z'
     }
   },
-  draw(surface,room,items,tick) {
+  // The large round dial over the red toolbox is a relative flow indicator.
+  // The small dial beside the hatch is on a different circuit.
+  propulsion(ctx,cabin,tick,{live,drive,flow}) {
+    if(drive) {
+      ctx.save();
+      ctx.clip(new Path2D('M216 87 V70 L251 52 L285 62 V76 L308 87 V123 L261 140 L218 126 Z'));
+      ctx.translate([0,1,0,-1][tick%4]*drive,(tick%2)*drive);
+      cabin(this.bays);
+      ctx.restore();
+    }
+    this.lamp(ctx,290,66,!live?'#ff622d':drive?'#84dfae':'#ffb94a',
+      !live || drive?1:.5+.4*Math.sin(tick*.32));
+    ctx.save();
+    ctx.translate(337,79);
+    ctx.transform(.87,.34,0,1,0,0);
+    const enamel=ctx.createLinearGradient(-8,-6,7,8);
+    enamel.addColorStop(0,'#8a4826');
+    enamel.addColorStop(.45,'#efbd7e');
+    enamel.addColorStop(1,'#ad7041');
+    ctx.fillStyle=enamel;
+    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#5c3019';
+    for(let i=0;i<=12;i++) {
+      ctx.save();
+      ctx.rotate((.8+i*.115)*Math.PI);
+      ctx.beginPath();ctx.moveTo(i%3?8.6:7.5,0);ctx.lineTo(9.7,0);ctx.stroke();
+      ctx.restore();
+    }
+    ctx.rotate((.8+flow*.96)*Math.PI);
+    ctx.strokeStyle='#421e10';
+    ctx.lineWidth=1.65;
+    ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(8.5,0);ctx.stroke();
+    ctx.fillStyle='#351609';ctx.beginPath();ctx.arc(0,0,1.6,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  },
+  draw(surface,room,items,tick,openingDrive) {
     if(!this.bays) return false;
     const ctx=surface.getContext('2d'),n=this.rooms[room];
     const cabin=sheet=>ctx.drawImage(sheet,n%2*768,Math.floor(n/2)*512,768,512,0,0,480,310);
@@ -248,15 +283,8 @@ const deckArt={
       if(offline) this.lamp(ctx,x+w*.26,y-h*.72,'#ff622d');
       if(id==='engine') {
         const live=M.powerState(s,id)==='live';
-        if(live && s.running) {
-          ctx.save();
-          ctx.clip(new Path2D('M216 87 V70 L251 52 L285 62 V76 L308 87 V123 L261 140 L218 126 Z'));
-          ctx.translate([0,1,0,-1][tick%4],tick%2);
-          cabin(this.bays);
-          ctx.restore();
-        }
-        this.lamp(ctx,290,66,!live?'#ff622d':s.running?'#84dfae':'#ffb94a',
-          !live || s.running?1:.5+.4*Math.sin(tick*.32));
+        const drive=Number(live && s.running);
+        this.propulsion(ctx,cabin,tick,openingDrive||{live,drive,flow:drive});
       }
       if(id==='freezer' && freezerImage.complete) {
         ctx.save();

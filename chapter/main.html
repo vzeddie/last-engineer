@@ -51,3 +51,19 @@
     <p><button id="settingsClose">Done</button></p>
   </dialog>
 </main>
+<dialog id="watch" aria-labelledby="watchTitle">
+  <div class="watchView"><canvas id="watchRoom" width="768" height="512" aria-label="Engineering aboard Meridian"></canvas></div>
+  <div class="watchHeading">
+    <div>S/V Meridian &nbsp; · &nbsp; Engineering</div>
+    <h2 id="watchTitle">The Last Engineer</h2>
+  </div>
+  <div class="watchFoot">
+    <p id="watchThought" aria-live="polite"></p>
+    <button id="beginWatch" autofocus>Begin watch</button>
+    <div class="watchControls">
+      <button id="watchSound" aria-pressed="true">Sound on</button>
+      <button id="skipWatch">Skip</button>
+    </div>
+  </div>
+  <audio preload="none" id="watchTrack" src="@@WATCH_TRACK@@"></audio>
+</dialog>

@@ -2,6 +2,8 @@
 
 The hosted deck currently uses Canvas pixel rooms, an animated engineer and pneumatic door transitions. The active room is illuminated and adjacent rooms are dimmed. Desktop and tablet layouts give the deck and inspector more space. Small screens keep a compact deck view with an optional zoom. Reduced motion skips travel animation while preserving route time.
 
+Use the [Meridian interior reference](MERIDIAN.md) for room continuity, instrument states and sound timing in the opening.
+
 ## Illustrated deck and field kit
 
 The hands-on voyage embeds AI-generated WebP sheets in the standalone build. The Classic voyage retains the original pixel renderer. Keep the artwork separate from the simulation and from interaction targets.

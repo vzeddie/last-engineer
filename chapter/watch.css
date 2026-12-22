@@ -1,0 +1,48 @@
+/* First watch uses one camera on the Engineering tile across all aspect ratios. */
+#watch {
+  position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;
+  width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+  background:radial-gradient(ellipse at center,#39261f 0%,#120f10 52%,#060a10 76%);
+  color:#ffebc6;text-align:center;
+}
+#watch::backdrop {background:#060a10;backdrop-filter:none}
+.watchView {position:absolute;inset:0;overflow:clip}
+#watchRoom {
+  position:absolute;left:50%;top:49%;max-width:none;max-height:none;
+  width:min(142vw,138dvh);height:auto;transform:translate(-50%,-50%) scale(var(--push,1));
+  transform-origin:57% 40%;pointer-events:none;
+}
+#watch::after {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#070b11ed,transparent 34%,transparent 62%,#05090ff2 92%),
+    radial-gradient(ellipse at center,transparent 44%,#050913bb 87%);
+}
+.watchHeading,.watchFoot {position:absolute;z-index:1;width:100%;left:0}
+.watchHeading {top:clamp(16px,6dvh,80px);text-shadow:0 3px 12px #000}
+.watchHeading div {text-transform:uppercase;letter-spacing:.24em;font:bold clamp(11px,1vw,17px) monospace;color:#f4bb7c}
+#watchTitle {font:normal clamp(28px,min(8vw,7dvh),80px) Georgia,serif;margin:.22em 0 0;line-height:1.1}
+#watch:not(.audioOnly,[data-phase=ready]) .watchHeading {opacity:0}
+.watchFoot {bottom:max(env(safe-area-inset-bottom),2dvh)}
+#watchThought {min-height:1.3em;font:italic clamp(18px,3.3dvh,34px)/1.25 Georgia,serif;
+  text-shadow:0 2px 5px #000,0 0 16px #000;margin:0 16px 2dvh}
+#watch button {min-height:44px;min-width:68px;color:#ffe8c6;touch-action:manipulation}
+#watch #beginWatch {
+  font:bold clamp(15px,2.3dvh,20px) Georgia,serif;padding:.75em 2.5em;
+  margin-bottom:8px;letter-spacing:.04em;border:3px ridge #daa46c;background:linear-gradient(#874a2a,#522c1b);
+  box-shadow:0 3px 12px #0008,inset 0 0 10px #4d2417;
+}
+#watch #beginWatch:hover {filter:brightness(1.2)}
+.watchControls {display:flex;justify-content:space-between;padding:0 max(3vw,env(safe-area-inset-right),12px)}
+#watch .watchControls button {font:600 13px system-ui;background:#06091180;box-shadow:none;border-color:#705439}
+@media(prefers-reduced-motion:no-preference) {
+  .watchHeading {transition:opacity .5s}
+}
+@media(max-height:480px) {
+  .watchHeading {top:4dvh}
+  .watchFoot {display:grid;align-items:center;bottom:3dvh}
+  .watchFoot>* {grid-area:1/1;justify-self:center}
+  .watchControls {width:100%;pointer-events:none}
+  .watchControls button {pointer-events:auto}
+  #watchThought {max-width:54%;margin:0}
+  #watch #beginWatch {padding:.5em 1.5em;margin-bottom:0}
+}

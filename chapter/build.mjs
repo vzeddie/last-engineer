@@ -42,8 +42,9 @@ export function chapter(read,classic,menu) {
     read('chapter/thoughts.js'),
     portion(guide,'const guideKey=','const largeScreen=').replace('meridian.tutorial.visible','meridian.hands.guide'),
     read('chapter/camera.js'),
+    read('chapter/watch.js'),
     guide.slice(guide.indexOf('try { if(localStorage.getItem(guideKey)')),
-    "document.documentElement.style.setProperty('--turn-time',holdMs+'ms');render();})();"
+    "document.documentElement.style.setProperty('--turn-time',holdMs+'ms');render();if(firstVisit) firstWatch.show();})();"
   ].join('\n');
   const chapterMenu=menu.replaceAll('meridian06','meridian.hands.v1')
     .replaceAll('v0.6','Hands-on')
@@ -54,7 +55,7 @@ export function chapter(read,classic,menu) {
       <h3>Discovery</h3>
       <details id="interactions"><summary>Interactive items</summary><ul id="itemList"></ul></details>
       <label class="hintSwitch"><input type="checkbox" id="showHints"> Show interaction labels</label>
-      <h3>On board</h3><p><a href="./classic.html">Classic voyage · previous save</a></p>`)
+      <h3>On board</h3><button id="replayWatch">Replay opening</button><p><a href="./classic.html">Classic voyage · previous save</a></p>`)
     .replace('The trial has its own toolkit, journal and progress.', 'Each voyage and the trial keep separate saves.')
     .replace(/<summary>How to play<\/summary>[\s\S]*?<\/details>/,`<summary>How to play</summary>
     <p>Pinch or scroll over the ship to zoom and drag to look around. Whole ship shows the entire deck. Tap a door to walk through it. Tap Highlight or press H to see destinations and nearby equipment. Menu → Interactive items lists the controls you can reach here. Tap a machine to inspect it.</p>
@@ -69,8 +70,10 @@ export function chapter(read,classic,menu) {
     <p>After delivery, the voltmeter reads between any two contacts you tap. Leave the probes on and run a test pulse to read under load.</p>
     <p>Put a part in the vise. Check the catalog drawers or measure a shaft with the calipers. Tap the red and black clips, turn the dial and press the red switch for a protected test. Pin a sheet to compare parts. Save notes in Notebook. Toggle sounds in Engineer settings.</p></details>`)
     .replace("menu.querySelector('a').remove();", "menu.querySelectorAll('a').forEach(link=>link.remove());");
-  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+read('chapter/donors.css')+read('chapter/bench.css')+read('chapter/interface.css')+read('chapter/brewer.css')+read('chapter/deck.css')+read('chapter/stores.css')+read('chapter/port.css')+'</style></head><body>'+
-    read('chapter/main.html').replace('@@GUIDE@@',read('pages/guide.html').replace('<button id="roomZoom"',`
+  return head.replace('v0.6','Hands-on')+':root{'+textures+'}'+read('chapter/chapter.css')+read('chapter/engine.css')+read('chapter/fridge.css')+read('chapter/donors.css')+read('chapter/bench.css')+read('chapter/interface.css')+read('chapter/brewer.css')+read('chapter/deck.css')+read('chapter/stores.css')+read('chapter/port.css')+read('chapter/watch.css')+'</style></head><body>'+
+    read('chapter/main.html')
+      .replace('@@WATCH_TRACK@@','data:audio/mpeg;base64,'+readFileSync(new URL('./audio/watch.mp3',import.meta.url),'base64'))
+      .replace('@@GUIDE@@',read('pages/guide.html').replace('<button id="roomZoom"',`
       <button id="highlight" aria-pressed="false" aria-keyshortcuts="H" title="Highlight interactive items (H)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/>
